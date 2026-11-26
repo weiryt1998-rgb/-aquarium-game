@@ -318,6 +318,93 @@ function hangingOrnaments(group, R, camZ) {
   });
 }
 
+// ── พวงมาลัยบนขอบหน้าตู้ ───────────────────────────────────────
+
+/**
+ * พวงมาลัยใบสนวางบนขอบบนด้านหน้าตู้ (เห็นชัดในมุมกล้องหลักตอนเล่น) วกเข้าด้านข้างเล็กน้อย
+ * ไฟดวงเล็กกะพริบ · ลูกบอลจิ๋ว · สร้อยลูกปัดทองห้อยเป็นโค้งหน้ากระจกเหนือผิวน้ำ · โบว์แดงที่มุมหน้า
+ * ขอบฝาตู้ (world/Aquarium.js rim): ตู้ธรรมดาสูง 0.22 หนา ~0.16 · ตู้พรีเมียม (มี trim) สูง 0.34 หนา ~0.2 — วางพวงมาลัยกลางขอบหน้า
+ */
+function tankGarland(P, { w, d, h }, premium) {
+  const rnd = seeded(11);
+  const lidH = premium ? 0.34 : 0.22;
+  const rimT = premium ? 0.2 : 0.16;
+  const gy = h - 0.05 + lidH + 0.07;
+  const fz = d / 2 + rimT / 2;
+  const side = Math.min(1.4, d * 0.25);
+  const hw = w / 2 + 0.12;
+  // เส้นทาง: ด้านข้างซ้าย (ลึกเข้าไป side) → มุมหน้าซ้าย → หน้า → มุมหน้าขวา → ด้านข้างขวา
+  const path = new THREE.CatmullRomCurve3(
+    [
+      [-hw, gy, fz - side],
+      [-hw, gy, fz - side * 0.3],
+      [-hw + 0.15, gy, fz],
+      ...Array.from({ length: 9 }, (_, i) => [-hw + 0.6 + ((2 * hw - 1.2) * i) / 8, gy + (i % 2 ? 0.02 : -0.02), fz]),
+      [hw - 0.15, gy, fz],
+      [hw, gy, fz - side * 0.3],
+      [hw, gy, fz - side],
+    ].map((p) => new THREE.Vector3(...p)),
+  );
+  const len = path.getLength();
+  P.solid.add(new THREE.TubeGeometry(path, Math.round(len * 6), 0.1, 6), NEEDLE_DARK);
+  // พุ่มใบสน: ก้อนเหลี่ยมเล็ก ๆ ไล่เฉดเขียวเรียงตามเส้น + เข็มสนแหลมยื่นออก
+  const tufts = Math.round(len / 0.11);
+  for (let i = 0; i < tufts; i++) {
+    const p = path.getPointAt(i / tufts);
+    const shade = new THREE.Color().copy(NEEDLE_DARK).lerp(NEEDLE_LIGHT, 0.25 + rnd() * 0.65);
+    const s = 0.13 + rnd() * 0.07;
+    P.solid.add(new THREE.IcosahedronGeometry(s, 0), shade, [p.x + (rnd() - 0.5) * 0.1, p.y + (rnd() - 0.3) * 0.12, p.z + (rnd() - 0.4) * 0.14], {
+      rot: [rnd() * 3, rnd() * 3, rnd() * 3],
+      scale: [1, 0.75, 1],
+    });
+    const a = rnd() * Math.PI * 2;
+    P.solid.add(new THREE.ConeGeometry(0.035, 0.32, 4), NEEDLE_LIGHT, [p.x, p.y + 0.04, p.z + 0.04], { rot: [Math.cos(a) * 1.2, 0, Math.sin(a) * 1.2] });
+  }
+  // ไฟดวงเล็ก (แสงเรืองกะพริบสลับ 2 ชุด) — เฉพาะช่วงด้านหน้า
+  const bulbs = Math.max(8, Math.round((2 * hw) / 0.5));
+  for (let i = 0; i < bulbs; i++) {
+    const t = 0.1 + (0.8 * (i + 0.5)) / bulbs;
+    const p = path.getPointAt(t);
+    const color = BULB_COLORS[i % BULB_COLORS.length];
+    const pos = [p.x, p.y + 0.1 + (i % 2) * 0.06, p.z + 0.17];
+    P.glow.add(new THREE.SphereGeometry(0.065, 8, 6), color, pos, { scale: [1, 1.35, 1] });
+    (i % 2 ? P.lightsA : P.lightsB).add(new THREE.PlaneGeometry(0.62, 0.62), color, [pos[0], pos[1], pos[2] + 0.08]);
+  }
+  // ลูกบอลจิ๋ว + สร้อยลูกปัดทองห้อยเป็นโค้งระหว่างลูกบอล (โค้งต่ำสุดยังสูงกว่าผิวน้ำ)
+  const hooks = Math.max(3, Math.round((2 * hw) / 2.6));
+  const hookAt = (j) => path.getPointAt(0.12 + (0.76 * j) / hooks);
+  for (let j = 0; j <= hooks; j++) {
+    const p = hookAt(j);
+    const br = 0.12;
+    const color = BAUBLE_COLORS[j % BAUBLE_COLORS.length];
+    P.solid.add(new THREE.SphereGeometry(br, 12, 9), shiny(color, br), [p.x, p.y - 0.2, p.z + 0.16]);
+    P.solid.add(new THREE.CylinderGeometry(br * 0.35, br * 0.35, br * 0.4, 6), '#d8b450', [p.x, p.y - 0.2 + br * 1.05, p.z + 0.16]);
+    if (j === hooks) break;
+    const q = hookAt(j + 1);
+    const swag = [];
+    for (let k = 0; k <= 16; k++) {
+      const u = k / 16;
+      swag.push(new THREE.Vector3(THREE.MathUtils.lerp(p.x, q.x, u), gy - 0.12 - 0.3 * 4 * u * (1 - u), fz + 0.2));
+    }
+    const curve = new THREE.CatmullRomCurve3(swag);
+    P.solid.add(new THREE.TubeGeometry(curve, 24, 0.018, 4), '#e8c25a');
+    for (let k = 1; k < 12; k++) {
+      const b = curve.getPointAt(k / 12);
+      P.solid.add(new THREE.SphereGeometry(0.045, 6, 4), '#f2d27a', [b.x, b.y, b.z]);
+    }
+  }
+  // โบว์แดงที่มุมหน้าทั้งสองข้าง
+  for (const sx of [-1, 1]) {
+    P.solid.place([sx * (hw - 0.05), gy + 0.05, fz + 0.22], 0, (p) => {
+      for (const s of [-1, 1]) {
+        p.add(new THREE.TorusGeometry(0.17, 0.06, 6, 14), '#c8202c', [s * 0.17, 0.06, 0], { rot: [0, 0, s * 0.45], scale: [1.25, 0.8, 0.6] });
+        p.add(new THREE.BoxGeometry(0.09, 0.42, 0.03), '#b81a26', [s * 0.1, -0.22, 0], { rot: [0, 0, s * 0.32] });
+      }
+      p.add(new THREE.SphereGeometry(0.08, 8, 6), '#e0303a', [0, 0.04, 0.02]);
+    });
+  }
+}
+
 // ── ลูกบอลประดับลอยบนผิวน้ำในตู้ ───────────────────────────────
 
 const glowMaterial = () =>
@@ -335,7 +422,7 @@ const glowMaterial = () =>
  * จำนวน/ขนาดตามขนาดตู้ (ตู้เริ่มต้น 3 ลูก ตู้ใหญ่สุด 6 ลูก) · จมน้ำราวครึ่งลูก โยกขึ้นลงเบา ๆ
  */
 function floatingBaubles(group, { w, d, h, waterTop = h - 0.45 }) {
-  const r = THREE.MathUtils.clamp(d * 0.06, 0.32, 0.55);
+  const r = THREE.MathUtils.clamp(d * 0.04, 0.24, 0.38);
   const count = THREE.MathUtils.clamp(Math.round(w / 4), 3, 6);
   const A = w / 2 - r - 0.6;
   const B = d / 2 - r - 0.5;
@@ -364,7 +451,7 @@ function floatingBaubles(group, { w, d, h, waterTop = h - 0.45 }) {
 
 // ── ประกอบ ─────────────────────────────────────────────────────
 
-function buildChristmasRoom(dims) {
+function buildChristmasRoom(dims, premium) {
   const { w, d, h } = dims;
   const R = { W: w / 2, D: d / 2, h, back: -d / 2 - 16 };
   const camZ = R.D + 40;
@@ -395,6 +482,7 @@ function buildChristmasRoom(dims) {
   // ต้นคริสต์มาสจิ๋วบนชั้นวางเหนือตู้ (ข้างตุ๊กตาปลาทอง)
   christmasTree(P, [6.75, h + 6.25, R.back + 1.1], 2.6, camZ, 3);
   fairyLights(P, R);
+  tankGarland(P, dims, premium);
 
   const group = new THREE.Group();
   group.name = 'christmas';
@@ -433,7 +521,9 @@ function buildChristmasRoom(dims) {
 const build = Room.prototype.build;
 Room.prototype.build = function buildWithChristmas(dims) {
   build.call(this, dims);
-  this.group.add(buildChristmasRoom(dims));
+  // สไตล์ตู้ที่เพิ่งสร้าง (Game.loadTank สร้างตู้ก่อนห้อง) — ตู้พรีเมียมฝาสูงกว่า
+  const style = /** @type {any} */ (window).game?.aquarium?.style;
+  this.group.add(buildChristmasRoom(dims, style?.trim != null));
 };
 
 // โมดูลนี้โหลดแบบ dynamic — ถ้าเกมสร้างห้องไปก่อนแล้ว ให้สร้างใหม่อีกรอบพร้อมของตกแต่ง
