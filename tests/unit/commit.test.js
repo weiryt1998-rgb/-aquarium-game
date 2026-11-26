@@ -237,3 +237,17 @@ test('เซฟเก่าที่มีปลาสายพันธุ์�
   assert.equal(r.doc.game.tanks[0].fish.length, capacity);
   assert.ok(!r.doc.game.tanks[0].fish.some((f) => f.speciesId.startsWith('spacefish')));
 });
+
+test('เซฟบนคลาวด์ที่ยังมีข้อมูลฟาร์ม (ระบบที่เอาออกแล้ว): อ่านแล้วตัดทิ้ง → บันทึกครั้งถัดไปไม่มีคีย์ที่ Rules ปฏิเสธ · คำสั่งฟาร์มที่ค้างถูกปฏิเสธเงียบ ๆ', () => {
+  const stored = makeDoc();
+  stored.game.farm = { cows: [{ id: 'cow_1', breedId: 'brahman' }], grass: { at: T0 } };
+  stored.game.social = { rel: {} };
+  const doc = docFromFirestore(JSON.parse(JSON.stringify(stored)));
+  assert.equal('farm' in doc.game, false);
+  assert.equal('social' in doc.game, false);
+  const out = processCommit(doc, commit('w_a', 1, [{ type: 'feedCow', cowId: 'cow_1' }, buy(doc, 'fish_a1')]), { now: T0 });
+  assert.equal(out.results[0].ok, false);
+  assert.equal(out.results[1].ok, true);
+  assert.equal('farm' in out.doc.game, false);
+  assert.equal('social' in out.doc.game, false);
+});

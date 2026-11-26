@@ -32,7 +32,20 @@ export function normalizeDoc(doc) {
   doc.meta.writers ??= {};
   doc.meta.tanks ??= {};
   dropRemovedSpecies(doc.game);
+  dropRemovedFeatures(doc.game);
   return doc;
+}
+
+/**
+ * ข้อมูลของระบบที่เอาออกจากเกมแล้ว (ฟาร์มวัว/ความสัมพันธ์คนในฟาร์ม — 26 พ.ย. 2026) → ตัดทิ้งตอนอ่านเซฟ
+ * ต้องทำตรงนี้ ไม่ใช่แค่ใน sanitizeGame: การบันทึก (processCommit) เขียน game เดิมกลับทั้งก้อน
+ * ถ้ายังมีคีย์เหล่านี้ Security Rules จะปฏิเสธทุกการบันทึก
+ */
+const REMOVED_GAME_KEYS = ['farm', 'social'];
+
+function dropRemovedFeatures(game) {
+  if (!game || typeof game !== 'object') return;
+  for (const key of REMOVED_GAME_KEYS) delete game[key];
 }
 
 /**
