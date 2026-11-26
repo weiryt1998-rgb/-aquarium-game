@@ -3,8 +3,8 @@ import '@fontsource/kanit/400.css';
 import '@fontsource/kanit/500.css';
 import '@fontsource/kanit/600.css';
 import './styles/main.css';
-// 🪷 ธีมลอยกระทงชั่วคราว (ปิดเองหลัง 25 พ.ย. 2026) — หมดเทศกาลแล้วลบบรรทัดนี้และโฟลเดอร์ src/seasonal/
-import './seasonal/loykrathong.js';
+// 🎄 ธีมคริสต์มาสชั่วคราว (ปิดเองหลัง 26 ธ.ค. 2026) — หมดเทศกาลแล้วลบบรรทัดนี้และโฟลเดอร์ src/seasonal/
+import './seasonal/christmas.js';
 
 import WebGL from 'three/addons/capabilities/WebGL.js';
 import { startCloudSession } from './cloud/boot.js';
@@ -42,10 +42,6 @@ async function boot() {
   window.game = game; // สำหรับดีบักใน DevTools
   game.notices = session.notices; // แสดงหลังกดเริ่มเล่น
   await game.init();
-
-  // 3) เล่นด้วยกันสองคน: เครื่องอื่นที่เปิดเกมอยู่ (เซฟเดียวกัน) บังคับตัวละครอีกตัวในฟาร์ม
-  const { CoopLink } = await import('./cloud/coop.js');
-  game.farm.attachCoop(new CoopLink({ db: session.fb.db, selfId: session.writer, char: () => game.farm.controlled }));
 }
 
 if (!WebGL.isWebGL2Available()) {

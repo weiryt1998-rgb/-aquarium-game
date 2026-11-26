@@ -11,31 +11,6 @@ import { breedGroupOf, dueAt, isPregnant, planOffspring, restEndsAt, sanitizeFet
 import { sanitizeGenes } from '../models/molly/genetics.js';
 import { actionTime, applySunflowerAction, sunflowerAt, sunflowerBlock } from './garden.js';
 import {
-  GRASS_PATCHES,
-  adultBreedOf,
-  applyBirth,
-  applyBreed,
-  applyCowAction,
-  applyBarn,
-  barnBlock,
-  birthBlock,
-  breedBlock,
-  buyCowBlock,
-  cowBlock,
-  cowSellValue,
-  farmAt,
-  farmClock,
-  findCow,
-  grassBlock,
-  newCalf,
-  newCow,
-  newGrass,
-  waterPatch,
-} from './farm.js';
-import { getCowBreed } from '../data/animals.js';
-import { getSocial } from '../data/socials.js';
-import { BASE, PEOPLE_KEYS, PLAYABLE, applySocial, pairKey, relAt, socialBlock, withRel } from './social.js';
-import {
   addItem,
   atDecorLimit,
   bumpMissions,
@@ -171,56 +146,6 @@ function careSunflower(game, action, c, ctx, { price = null, reward = null } = {
   if (block) fail(SUNFLOWER_FAIL[block] ?? 'invalid', block);
   if (price) spend(game, price);
   game.sunflower = applySunflowerAction(action, current, t);
-  if (reward) earn(game, reward);
-  return reward ? { reward } : null;
-}
-
-/** เหตุผลที่ทำกับวัวไม่ได้ (shared/farm.js) → รหัสข้อผิดพลาดของคำสั่ง */
-const COW_FAIL = { 'not-found': 'not-found', dead: 'invalid', 'too-full': 'cooldown', 'not-ready': 'cooldown', male: 'invalid', limit: 'limit', 'remove-dead': 'limit', invalid: 'invalid' };
-
-/** เหตุผลที่ผสมพันธุ์/คลอดไม่ได้ (breedBlock / birthBlock) → รหัสข้อผิดพลาดของคำสั่ง · สถานะที่รอเวลาแล้วหายเอง = cooldown */
-const BREED_FAIL = {
-  'not-found': 'not-found',
-  dead: 'invalid',
-  breed: 'invalid',
-  'not-female': 'invalid',
-  'not-male': 'invalid',
-  'not-pregnant': 'invalid',
-  young: 'cooldown',
-  pregnant: 'cooldown',
-  cooldown: 'cooldown',
-  weak: 'cooldown',
-  'not-ready': 'cooldown',
-  limit: 'limit',
-  'remove-dead': 'limit',
-};
-
-function needCow(game, id, field = 'cowId') {
-  return findCow(game.farm, needId(id, field)) ?? fail('not-found', 'cow');
-}
-
-const needCowSex = (v) => (v === 'f' || v === 'm' ? v : fail('invalid', 'sex'));
-
-/** เดินเวลาทั้งฟาร์ม (วัวทุกตัว + หญ้า) ถึงตอนที่ผู้เล่นทำในเครื่อง (c.at) แล้วแทนที่ค่าในเซฟ → เวลาที่ใช้ */
-function settleFarm(game, c, ctx) {
-  const t = actionTime({ at: farmClock(game.farm) }, c.at, ctx.now);
-  game.farm = farmAt(game.farm, t);
-  return t;
-}
-
-/**
- * ดูแลวัว (ให้ฟาง/รีดนม): เดินเวลาทั้งฟาร์มถึงตอนที่ทำ แล้วตรวจและใช้ผล
- * ราคาฟาง/เหรียญจากนมคิดฝั่งนี้เสมอ ไม่รับตัวเลขจากเครื่อง
- */
-function careCow(game, action, c, ctx, { price = null } = {}) {
-  needCow(game, c.cowId);
-  const t = settleFarm(game, c, ctx);
-  const cow = findCow(game.farm, c.cowId);
-  const block = cowBlock(action, cow, { strict: false });
-  if (block) fail(COW_FAIL[block] ?? 'invalid', block);
-  if (price) spend(game, price);
-  const { cow: next, reward } = applyCowAction(action, cow, t);
-  Object.assign(cow, next);
   if (reward) earn(game, reward);
   return reward ? { reward } : null;
 }
@@ -384,116 +309,6 @@ const HANDLERS = {
     return careSunflower(game, 'harvest', c, ctx, { reward: CONFIG.garden.seedReward });
   },
 
-  // ── ฟาร์มวัวนอกบ้าน (shared/farm.js) ────────────────────────
-  buyCow(game, meta, c, ctx) {
-    const breed = getCowBreed(c.breedId) ?? fail('invalid', 'breed');
-    const sex = needCowSex(c.sex ?? 'f');
-    if (sex === 'm' && !breed.canBreed) fail('invalid', 'sex'); // ตัวผู้มีเฉพาะสายพันธุ์ที่ผสมพันธุ์ได้ (บราห์มัน)
-    const block = buyCowBlock(farmAt(game.farm, ctx.now), breed.id);
-    if (block) fail(COW_FAIL[block] ?? 'invalid', block);
-    const id = needId(c.cowId, 'cowId');
-    if (findCow(game.farm, id)) fail('invalid', 'duplicate-id');
-    spend(game, breed.price);
-    game.farm ??= { cows: [], grass: newGrass(ctx.now) };
-    game.farm.cows.push(newCow({ id, breedId: breed.id, name: cleanName(c.name, breed.name), sex }, ctx.now));
-  },
-
-  /** ผสมพันธุ์แม่วัว cowId กับพ่อพันธุ์ bullId (ฟรี) → แม่ตั้งท้อง · ทั้งคู่เริ่มช่วงพัก */
-  breedCow(game, meta, c, ctx) {
-    needCow(game, c.cowId);
-    needCow(game, c.bullId, 'bullId');
-    const t = settleFarm(game, c, ctx);
-    const cow = findCow(game.farm, c.cowId);
-    const bull = findCow(game.farm, c.bullId);
-    const block = breedBlock(cow, bull, t, { strict: false });
-    if (block) fail(BREED_FAIL[block] ?? 'invalid', block);
-    const next = applyBreed(cow, bull, t);
-    Object.assign(cow, next.cow);
-    Object.assign(bull, next.bull);
-  },
-
-  /** แม่วัวที่ท้องครบกำหนดคลอดลูก: id/ชื่อ/เพศสุ่มในเครื่อง ส่วนสายพันธุ์และค่าเริ่มต้นกำหนดฝั่งนี้ */
-  birthCalf(game, meta, c, ctx) {
-    needCow(game, c.cowId);
-    const id = needId(c.calfId, 'calfId');
-    if (findCow(game.farm, id)) fail('invalid', 'duplicate-id');
-    const sex = needCowSex(c.sex);
-    const t = settleFarm(game, c, ctx);
-    const mother = findCow(game.farm, c.cowId);
-    const block = birthBlock(game.farm, mother, t, { strict: false });
-    if (block) fail(BREED_FAIL[block] ?? 'invalid', block);
-    const name = cleanName(c.name, adultBreedOf(mother).name);
-    game.farm.cows.push(newCalf({ id, name, sex }, mother, t));
-    Object.assign(mother, applyBirth(mother, t));
-  },
-
-  /** พาวัวเข้าโรงนา (in = true) / ปล่อยออกคอกหญ้า (ฟรี) — ในโรงนาไม่เล็มหญ้า และผสมพันธุ์ไม่ได้ */
-  barnCow(game, meta, c, ctx) {
-    needCow(game, c.cowId);
-    if (typeof c.in !== 'boolean') fail('invalid', 'in');
-    const t = settleFarm(game, c, ctx);
-    const cow = findCow(game.farm, c.cowId);
-    const block = barnBlock(game.farm, cow, c.in);
-    if (block) fail(block === 'barn-full' ? 'limit' : 'invalid', block);
-    Object.assign(cow, applyBarn(cow, c.in, t));
-  },
-
-  /**
-   * คนในฟาร์มคุยกัน (ระบบสนทนา · src/systems/SocialSystem.js): a = คนที่ผู้เล่นบังคับ · b = คนฟัง · ok = สำเร็จไหม (สุ่มในเครื่อง)
-   * ผลต่อความสัมพันธ์คิดฝั่งนี้จากตาราง data/socials.js เสมอ (ไม่รับตัวเลขจากเครื่อง) · เวลา = ตอนที่คุยในเครื่อง (c.at)
-   */
-  social(game, meta, c, ctx) {
-    const a = PEOPLE_KEYS.includes(c.a) ? c.a : fail('invalid', 'a');
-    const b = PEOPLE_KEYS.includes(c.b) && c.b !== a ? c.b : fail('invalid', 'b');
-    // ต้องมีคนที่ผู้เล่นบังคับได้อยู่ในคู่ (ยายเพ็ญ/ตัวละครอีกคนเดินมาคุยกับผู้เล่นเองได้) · คู่ตาเหม↔ยายเพ็ญไม่บันทึก
-    const pairDef = BASE[pairKey(a, b)];
-    if (!pairDef || pairDef.npc || (!PLAYABLE.includes(a) && !PLAYABLE.includes(b))) fail('invalid', 'pair');
-    if (a === 'tahem') fail('invalid', 'a'); // ตาเหมไม่เริ่มบทสนทนาที่บันทึก
-    const def = getSocial(c.socialId) ?? fail('invalid', 'social');
-    if (typeof c.ok !== 'boolean') fail('invalid', 'ok');
-    const prev = game.social?.rel?.[pairKey(a, b)];
-    const t = actionTime({ at: prev?.at ?? 0 }, c.at, ctx.now);
-    const rel = relAt(game.social, a, b, t);
-    const block = socialBlock(def, a, b, rel);
-    if (block) fail(block === 'pair' ? 'invalid' : 'locked', block);
-    game.social = withRel(game.social, a, b, applySocial(rel, def, c.ok, t, pairKey(a, b)).rel);
-  },
-
-  /** รดน้ำแปลงหญ้าในคอก (ฟรี · ได้เมื่อดินยังชื้นไม่ถึง CONFIG.farm.grass.wetAbove) */
-  waterGrass(game, meta, c, ctx) {
-    const patch = needInt(c.patch, 0, GRASS_PATCHES - 1, 'patch');
-    game.farm ??= { cows: [], grass: newGrass(ctx.now) };
-    const t = settleFarm(game, c, ctx);
-    const block = grassBlock(game.farm.grass, patch, { strict: false });
-    if (block) fail('cooldown', block);
-    game.farm.grass = waterPatch(game.farm.grass, patch, t);
-  },
-
-  feedCow(game, meta, c, ctx) {
-    return careCow(game, 'feed', c, ctx, { price: CONFIG.farm.hayPrice });
-  },
-
-  milkCow(game, meta, c, ctx) {
-    return careCow(game, 'milk', c, ctx);
-  },
-
-  /** ตั้งชื่อวัว (เหมือนตั้งชื่อปลา: ไม่เกิน 16 ตัวอักษร ว่าง = ชื่อสายพันธุ์) — ไม่ต้องเดินเวลาฟาร์ม */
-  renameCow(game, meta, c) {
-    const cow = needCow(game, c.cowId);
-    cow.name = cleanName(c.name, getCowBreed(cow.breedId)?.name ?? cow.name);
-  },
-
-  /** ขายวัว (ตัวที่ตายแล้ว = นำออกจากคอก ได้ 0 เหรียญ) */
-  sellCow(game, meta, c, ctx) {
-    needCow(game, c.cowId);
-    settleFarm(game, c, ctx);
-    const cow = findCow(game.farm, c.cowId);
-    const refund = cowSellValue(cow);
-    game.farm.cows = game.farm.cows.filter((x) => x !== cow);
-    earn(game, refund);
-    return { refund };
-  },
-
   // ── ตู้ ────────────────────────────────────────────────────
   buyTank(game, meta, c, ctx) {
     const type = getTankType(c.typeId) ?? fail('invalid', 'tank-type');
@@ -645,16 +460,31 @@ export const URGENT_COMMANDS = new Set([
   'waterSunflower',
   'fertilizeSunflower',
   'harvestSunflower',
-  'buyCow',
-  'feedCow',
-  'milkCow',
-  'sellCow',
-  'breedCow',
-  'birthCalf',
 ]);
 
 /** คำสั่งที่ถ้าถูกปฏิเสธไม่ต้องแจ้งผู้เล่น (เกิดจากการจำลองซ้อนกันหลายเครื่อง เช่น ปลาตายไปแล้วจากอีกเครื่อง) */
-export const SILENT_REJECTIONS = new Set(['fishDied', 'fishMated', 'fishBorn', 'collectCoins', 'moveDecor', 'switchTank', 'renameFish', 'renameCow', 'selectFood', 'offlineIncome', 'social']);
+export const SILENT_REJECTIONS = new Set([
+  'fishDied',
+  'fishMated',
+  'fishBorn',
+  'collectCoins',
+  'moveDecor',
+  'switchTank',
+  'renameFish',
+  'selectFood',
+  'offlineIncome',
+  // คำสั่งของฟาร์มที่เอาออกจากเกมแล้ว — อาจค้างอยู่ในคิวของเครื่องที่ยังไม่ได้ส่ง ทิ้งเงียบ ๆ
+  'buyCow',
+  'breedCow',
+  'birthCalf',
+  'barnCow',
+  'social',
+  'waterGrass',
+  'feedCow',
+  'milkCow',
+  'renameCow',
+  'sellCow',
+]);
 
 export function applyCommand(game, meta, cmd, ctx) {
   const handler = Object.prototype.hasOwnProperty.call(HANDLERS, cmd?.type) ? HANDLERS[cmd.type] : null;

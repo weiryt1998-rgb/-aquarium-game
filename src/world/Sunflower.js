@@ -240,7 +240,7 @@ function potGeometry() {
   return new THREE.LatheGeometry(p, 28);
 }
 
-/** ป้ายไอคอนลอยเหนือของในฉาก (วงกลมขาว + หางชี้ลง + อีโมจิ) — ใช้กับวัวในฟาร์มด้วย */
+/** ป้ายไอคอนลอยเหนือของในฉาก (วงกลมขาว + หางชี้ลง + อีโมจิ) */
 export function iconTexture(emoji) {
   const size = 128;
   const canvas = document.createElement('canvas');

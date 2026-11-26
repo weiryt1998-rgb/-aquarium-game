@@ -8,9 +8,6 @@ const easeInOut = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) 
 
 /**
  * renderer, กล้อง, ตัวควบคุมกล้อง, แสง และการปรับขนาดหน้าจอ
- *
- * มีหลายสถานที่ (ในบ้าน = this.scene, นอกบ้าน = ฉากฟาร์มจาก world/Farm.js) ใช้ renderer และกล้องร่วมกัน
- * แต่เรนเดอร์เฉพาะฉากที่แสดงอยู่ (this.active) — ฉากอื่นยังอยู่ในหน่วยความจำ สลับไปมาได้ทันที
  */
 export class SceneManager {
   constructor(canvas, settings) {
@@ -68,7 +65,7 @@ export class SceneManager {
 
     this.dims = null;
     this.dimsCenter = null;
-    /** จัดกล้องใหม่ตามสถานที่ปัจจุบัน (เรียกเมื่อสัดส่วนจอเปลี่ยนมาก) */
+    /** จัดกล้องใหม่ (เรียกเมื่อสัดส่วนจอเปลี่ยนมาก) */
     this.reframe = null;
     this.home = { position: new THREE.Vector3(), target: new THREE.Vector3() };
     this.tween = null;
@@ -91,22 +88,6 @@ export class SceneManager {
     this.fill = new THREE.DirectionalLight(0x9fd6ff, 0.55);
     this.scene.add(this.hemi, this.sun, this.sun.target, this.fill, this.fill.target);
     this.shadowLights = [this.sun];
-  }
-
-  /** เพิ่มฉากของสถานที่อื่น (เช่น ฟาร์ม) — shadowLight = ไฟที่ทำเงาของฉากนั้น ปรับตามคุณภาพกราฟิกเหมือนไฟในบ้าน */
-  registerScene(scene, { shadowLight = null } = {}) {
-    this.scenes.add(scene);
-    if (shadowLight) {
-      this.shadowLights.push(shadowLight);
-      this.#applyShadow(shadowLight);
-    }
-  }
-
-  /** แสดงฉากนี้แทนฉากเดิม (ผู้เรียกตั้งกล้องเองต่อด้วย frameTank / frameArea) */
-  showScene(scene) {
-    this.active = scene;
-    this.tween = null;
-    this.followTarget = null;
   }
 
   #applyShadow(light) {
@@ -182,40 +163,6 @@ export class SceneManager {
       this.controls.update();
     } else {
       this.flyTo(this.home.position, this.home.target);
-    }
-  }
-
-  /**
-   * ตั้งกล้องสำหรับพื้นที่กลางแจ้ง (ฟาร์ม) — view = {
-   *   position, target: THREE.Vector3   มุมมองหลัก
-   *   bounds: { w, h, d }              ขอบเขตที่จุดหมุนกล้องเลื่อนไปได้ (กึ่งกลางที่ center หรือจุดกำเนิด)
-   *   center?: THREE.Vector3           กึ่งกลางของ bounds (เช่น ในโรงนา)
-   *   minDistance, maxDistance, maxPolar, azimuth: [min, max] (ไม่ระบุ = หมุนรอบได้ 360°)
-   * }
-   */
-  frameArea(view, { immediate = true } = {}) {
-    this.dims = view.bounds;
-    this.dimsCenter = view.center ?? null;
-    this.reframe = () => this.frameArea(view);
-    this.home.position.copy(view.position);
-    this.home.target.copy(view.target);
-    const c = this.controls;
-    c.minDistance = view.minDistance;
-    c.maxDistance = view.maxDistance;
-    c.minAzimuthAngle = view.azimuth?.[0] ?? -Infinity;
-    c.maxAzimuthAngle = view.azimuth?.[1] ?? Infinity;
-    c.minPolarAngle = 0.15;
-    c.maxPolarAngle = view.maxPolar ?? Math.PI / 2 - 0.08;
-    this.camera.far = view.maxDistance * 4 + 120;
-    this.camera.updateProjectionMatrix();
-    this.followTarget = null;
-    if (immediate) {
-      this.tween = null;
-      this.camera.position.copy(view.position);
-      c.target.copy(view.target);
-      c.update();
-    } else {
-      this.flyTo(view.position, view.target);
     }
   }
 

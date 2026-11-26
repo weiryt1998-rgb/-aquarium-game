@@ -46,7 +46,7 @@ service cloud.firestore {
       let fish = t.fish;
       let decor = t.decor;
       // รวมผลเป็นลิสต์เพื่อลดนิพจน์ซ้ำ; key ที่ขาด/ชนิดตู้ที่ไม่มีใน capacities จะถูกปฏิเสธ
-      // (เปรียบเทียบ cleanliness กับตัวเลข: ถ้าไม่ใช่ตัวเลขจะ error = ถูกปฏิเสธเอง ไม่ต้องตรวจ is number ซ้ำ — ประหยัดงบให้ฟาร์มวัว)
+      // (เปรียบเทียบ cleanliness กับตัวเลข: ถ้าไม่ใช่ตัวเลขจะ error = ถูกปฏิเสธเอง ไม่ต้องตรวจ is number ซ้ำ)
       return [t.keys().hasOnly(allowedKeys),
         id is string, id.size() <= 64,
         cleanliness >= 0, cleanliness <= 100,
@@ -83,17 +83,6 @@ service cloud.firestore {
         && s.water is number && s.health is number && s.growth is number;
     }
 
-    // วัวในฟาร์มนอกบ้าน (src/shared/farm.js — MAX_COW_RECORDS = 8)
-    // ตรวจเฉพาะโครง (ลิสต์ไม่เกิน 8 ตัว) — ตู้ปลาครบ 7 ตู้เต็มความจุใช้งบนิพจน์ 1000 ไปเกือบหมดแล้ว ตรวจรายตัวไม่พอ
-    // คีย์/ชนิดค่า/สายพันธุ์ของวัวแต่ละตัวถูกจัดการด้วย sanitizeFarm ทุกครั้งที่อ่านเซฟ และเขียนได้เฉพาะบัญชีผู้เล่นหลัก
-    // grass = หญ้าในคอก { at, g: [24], w: [24] } (GRASS_KEYS / GRASS_PATCHES) — อนุญาตแค่ชื่อคีย์ ไม่ตรวจข้างใน
-    // (ตรวจรูปแบบเพิ่มแล้วเกินงบนิพจน์ตอนมีตู้ครบ + วัว 8 ตัว) · sanitizeFarm ตัดหญ้าที่รูปแบบผิดทิ้ง = หญ้าเต็มใหม่
-    function validFarm(f) {
-      return f.keys().hasOnly(['cows', 'grass']) && f.cows is list && f.cows.size() <= 8;
-    }
-
-    // social = ความสัมพันธ์ของคนในฟาร์ม (src/shared/social.js) — อนุญาตแค่ชื่อคีย์ ไม่ตรวจข้างใน (งบนิพจน์เต็มแล้ว แบบเดียวกับ grass)
-    // sanitizeSocial ตัดค่าที่ผิดรูปแบบทิ้งทุกครั้งที่อ่านเซฟ · ผลต่อความสัมพันธ์คิดใหม่จากตารางทุกครั้งที่เล่นคำสั่งซ้ำ
     function validGame(g) {
       let tanks = g.tanks;
       let tankCount = tanks.size();
@@ -102,7 +91,7 @@ service cloud.firestore {
       // รวมเงื่อนไขเป็นลิสต์ (แบบเดียวกับ validTank) แทน && ยาว ๆ — ประหยัดงบนิพจน์ 1000 ตอนมีครบ 7 ตู้
       // ค่าใดผิด/ขาด/ผิดชนิด → ได้ false หรือ Rules error → ถูกปฏิเสธเหมือนเดิม
       return [g.keys().hasOnly(['version', 'coins', 'gems', 'inventory', 'selectedFood', 'collection', 'tanks', 'activeTankId',
-          'missions', 'dailyRewardDay', 'lastCleanAt', 'stats', 'lastSaved', 'sunflower', 'farm', 'social']),
+          'missions', 'dailyRewardDay', 'lastCleanAt', 'stats', 'lastSaved', 'sunflower']),
         g.version == 1,
         isCount(g.coins, 1000000000),
         isCount(g.gems, 10000000),
@@ -120,8 +109,7 @@ service cloud.firestore {
         tankCount < 7 || validTank(tanks[6], capacities, tankKeys),
         g.activeTankId is string,
         validMissions(g.missions), validStats(g.stats),
-        !('sunflower' in g) || validSunflower(g.sunflower),
-        !('farm' in g) || validFarm(g.farm)].hasOnly([true]);
+        !('sunflower' in g) || validSunflower(g.sunflower)].hasOnly([true]);
     }
 
     function validMeta(m) {
@@ -174,20 +162,6 @@ service cloud.firestore {
           && request.resource.data.revision is int
           && request.resource.data.game is map;
         allow update, delete: if false;
-      }
-
-      // เล่นด้วยกันสองคน (src/cloud/coop.js): แต่ละหน้าเกมมีเอกสารของตัวเอง — ตัวละครที่บังคับ + สัญญาณเชื่อมต่อ WebRTC
-      // + ตำแหน่งสำรอง (ใช้เมื่อเชื่อมต่อตรงไม่ได้) · ไม่ใช่เซฟ ไม่กระทบงบนิพจน์ของเซฟกลาง
-      match /coop/{peerId} {
-        allow read: if saveId == 'global' && isPlayer();
-        allow create, update: if saveId == 'global' && isPlayer()
-          && peerId.size() <= 64
-          && request.resource.data.keys().hasOnly(['char', 'since', 'at', 'sig', 'st', 'ev'])
-          && request.resource.data.char in ['man', 'woman']
-          && request.resource.data.at is int
-          && (!('sig' in request.resource.data) || request.resource.data.sig == null
-              || (request.resource.data.sig is map && request.resource.data.sig.sdp is string && request.resource.data.sig.sdp.size() < 20000));
-        allow delete: if saveId == 'global' && isPlayer();
       }
     }
 

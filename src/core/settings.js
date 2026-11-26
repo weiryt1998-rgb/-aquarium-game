@@ -10,7 +10,6 @@ const DEFAULTS = { sound: true, ambient: true, quality: 'high' };
 /**
  * คุณภาพเริ่มต้นตามอุปกรณ์ (ใช้จนกว่าผู้เล่นจะเลือกเองในหน้าตั้งค่า — qualityChosen)
  * คอมพิวเตอร์ = สูง · แท็บเล็ต = กลาง · มือถือ (จอแคบ) หรือแรมน้อย = ต่ำ
- * มือถือ/แท็บเล็ตที่ตั้ง "สูง" เปิดฟาร์มแล้วใช้หน่วยความจำกราฟิกเกินที่เบราว์เซอร์ให้ → หน้าเกมถูกปิดทิ้ง
  */
 export function deviceQuality(env = globalThis) {
   const nav = env.navigator;
@@ -43,8 +42,6 @@ export function loadSettings() {
     // ยังไม่เคยเลือกเอง (รวมเซฟเก่าที่บันทึก 'high' ไว้อัตโนมัติ) = ตามอุปกรณ์
     quality: chosen ? s.quality : deviceQuality(),
     qualityChosen: chosen,
-    /** ตัวละครที่บังคับในฟาร์ม ('man' | 'woman') — อีกตัวเดินทำกิจวัตรเอง */
-    character: s.character === 'woman' ? 'woman' : 'man',
   };
 }
 
@@ -52,7 +49,7 @@ export function saveSettings(settings) {
   try {
     localStorage.setItem(
       KEY,
-      JSON.stringify({ sound: !!settings.sound, ambient: !!settings.ambient, quality: settings.quality, qualityChosen: !!settings.qualityChosen, character: settings.character }),
+      JSON.stringify({ sound: !!settings.sound, ambient: !!settings.ambient, quality: settings.quality, qualityChosen: !!settings.qualityChosen }),
     );
   } catch {
     /* เบราว์เซอร์ไม่ให้เขียน (เช่นโหมดส่วนตัว) — ใช้ค่าในหน่วยความจำต่อ */

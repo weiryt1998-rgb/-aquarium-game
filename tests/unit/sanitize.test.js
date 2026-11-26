@@ -186,3 +186,12 @@ test('ยีนลูกผสมและลูกในท้อง: เก็
   assert.equal('fetus' in byId.fish_g2, false, 'ลูกในท้องต่างกลุ่มพันธุ์ถูกตัดทิ้ง');
   assert.equal('fetus' in byId.fish_g3, false, 'ไม่ได้ตั้งท้อง');
 });
+
+test('เซฟเก่าที่ยังมีฟาร์มวัว/ความสัมพันธ์ (เอาออกจากเกมแล้ว): ตัดทิ้ง ส่วนที่เหลือคงเดิม', () => {
+  const game = createInitialGame({ now: T0 });
+  const legacy = { ...game, farm: { cows: [{ id: 'cow_1', breedId: 'brahman' }], grass: { at: T0 } }, social: { rel: {} } };
+  const out = sanitizeGame(legacy, { now: T0 });
+  assert.equal('farm' in out, false);
+  assert.equal('social' in out, false);
+  assert.deepEqual(out, sanitizeGame(game, { now: T0 }));
+});

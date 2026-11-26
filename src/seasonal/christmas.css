@@ -1,0 +1,411 @@
+/* ───────────────────────── 🎄 ธีมคริสต์มาส (ชั่วคราว) ─────────────────────────
+ * ทำงานเฉพาะเมื่อ <html class="christmas"> (ตั้งโดย christmas.js) — ลบไฟล์นี้ทิ้งได้ทั้งไฟล์หลังเทศกาล */
+
+html.christmas {
+  --panel: rgba(16, 46, 40, 0.82);
+  --panel-strong: rgba(10, 30, 28, 0.95);
+  --panel-light: rgba(90, 160, 130, 0.3);
+  --border: rgba(255, 214, 120, 0.42);
+  --accent: #e8423a;
+  --accent-2: #b81d2a;
+  --muted: #d6e8e0;
+  --xm-gold: #f5c04a;
+  --xm-red: #d63a3a;
+  --xm-green: #1f6b45;
+  --xm-snow: #f4f8ff;
+  --xm-night: #0c1f33;
+}
+
+html.christmas,
+html.christmas body {
+  background: var(--xm-night);
+}
+
+/* ── หน้าเข้าสู่ระบบ / หน้าเริ่มเกม ── */
+.christmas .start-screen {
+  background: radial-gradient(circle at 50% 28%, rgba(42, 82, 120, 0.62), rgba(8, 20, 36, 0.96));
+}
+
+.christmas .start-inner {
+  position: relative;
+  z-index: 1;
+}
+
+.christmas .start-inner::before {
+  content: '🎄 สุขสันต์วันคริสต์มาส ⛄';
+  display: block;
+  width: fit-content;
+  margin: 0 auto 2px;
+  padding: 4px 16px;
+  border-radius: 999px;
+  font-family: var(--font);
+  font-size: clamp(0.85rem, 2.6vw, 1.05rem);
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  color: #fff4d6;
+  background: rgba(214, 58, 58, 0.28);
+  border: 1px solid rgba(255, 214, 130, 0.5);
+  text-shadow: 0 0 10px rgba(255, 200, 120, 0.6);
+}
+
+.christmas .brand-my {
+  color: #ffffff;
+  text-shadow: 0 2px 0 #0f2b26, 0 0 18px rgba(200, 230, 255, 0.55);
+}
+
+/* ตัวอักษรลายลูกกวาดแดงขาว */
+.christmas .brand-aqua {
+  background: repeating-linear-gradient(120deg, #ffffff 0 0.16em, #ffe3e3 0.16em 0.2em, #e8423a 0.2em 0.36em, #c42a2a 0.36em 0.4em);
+  -webkit-background-clip: text;
+  background-clip: text;
+  filter: drop-shadow(0 3px 0 #123a2e) drop-shadow(0 2px 0 #123a2e) drop-shadow(0 0 20px rgba(255, 220, 220, 0.35));
+}
+
+/* เลข 11 กลายเป็นลูกบอลประดับสีแดงห้อยหูทอง */
+.christmas .brand-num {
+  position: relative;
+  color: #fff6e0;
+  background: radial-gradient(circle at 34% 30%, rgba(255, 255, 255, 0.75) 0 9%, transparent 22%),
+    radial-gradient(circle at 50% 50%, #f25a4e, #c42a2a 62%, #8a1520);
+  border-color: rgba(255, 220, 140, 0.9);
+  box-shadow: 0 4px 0 #6a1018, 0 0 24px rgba(255, 110, 90, 0.55), inset 0 -4px 8px rgba(80, 0, 10, 0.4);
+  text-shadow: 0 2px 0 #7a1420;
+}
+
+.christmas .brand-num::before {
+  content: '';
+  position: absolute;
+  top: -0.2em;
+  left: 50%;
+  width: 0.34em;
+  height: 0.22em;
+  transform: translateX(-50%);
+  border-radius: 0.06em;
+  background: linear-gradient(180deg, #ffe08a, #c8901e);
+}
+
+/* ปลาบนโลโก้สวมหมวกซานต้า */
+.christmas .brand-fish::before {
+  content: '';
+  position: absolute;
+  top: -0.32em;
+  left: 50%;
+  width: 0.62em;
+  height: 0.56em;
+  transform: translateX(-36%) rotate(-14deg);
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 54'%3E%3Cpath d='M8 42 C10 22 26 8 50 10 C42 16 40 26 42 42 Z' fill='%23e23b3b' stroke='%239e1e24' stroke-width='2' stroke-linejoin='round'/%3E%3Crect x='3' y='38' width='44' height='11' rx='5.5' fill='%23fff'/%3E%3Ccircle cx='51' cy='10' r='6' fill='%23fff'/%3E%3C/svg%3E")
+    center / contain no-repeat;
+}
+
+.christmas .brand-wave path {
+  stroke: rgba(230, 244, 255, 0.85);
+}
+
+/* ฟองอากาศเป็นเกล็ดหิมะ */
+.christmas .brand-bubbles i {
+  border-color: rgba(240, 248, 255, 0.8);
+  background: radial-gradient(circle at 35% 35%, #fff 0 30%, rgba(220, 236, 255, 0.35) 60%);
+  box-shadow: 0 0 8px rgba(220, 236, 255, 0.55);
+}
+
+.christmas .subtitle {
+  background: linear-gradient(180deg, #2a8a58, #1a5e3c);
+  border-color: rgba(255, 214, 130, 0.7);
+  box-shadow: 0 4px 0 #0f3a26;
+}
+
+.christmas .btn-start {
+  color: #fff;
+  background: linear-gradient(180deg, #ff6a5a, var(--xm-red) 50%, #a81e28);
+  box-shadow: 0 5px 0 #6a1018, 0 0 26px rgba(255, 100, 80, 0.5);
+  text-shadow: 0 1px 0 rgba(90, 10, 20, 0.6);
+}
+
+.christmas .loading .bar i,
+.christmas .bar.indeterminate i {
+  background: repeating-linear-gradient(135deg, #e8423a 0 10px, #fff 10px 20px);
+}
+
+.christmas .welcome {
+  color: #fff4d6;
+}
+
+.christmas .auth-input:focus {
+  box-shadow: 0 0 0 3px rgba(232, 66, 58, 0.28);
+}
+
+/* ── ฉากตกแต่ง (christmas.js: SCENE_HTML) ── */
+.xm-scene,
+.xm-ambient {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+/* ของห้อยระหว่างเล่นไม่ต้องโผล่จาง ๆ หลังหน้าเข้าสู่ระบบ/หน้าเริ่มเกม (ฉากนั้นมีของห้อยของตัวเองแล้ว) */
+.xm-ambient:has(+ #ui > .start-screen) {
+  display: none;
+}
+
+/* main.css ตั้ง svg { width/height: 1em } ไว้สำหรับไอคอน — ของตกแต่งให้สูงตาม viewBox */
+.xm-scene svg,
+.xm-ambient svg {
+  height: auto;
+}
+
+.xm-stars {
+  position: absolute;
+  inset: 0 0 35% 0;
+  background-image: radial-gradient(1.5px 1.5px at 12% 18%, #fff 50%, transparent 51%),
+    radial-gradient(1px 1px at 28% 8%, #fff 50%, transparent 51%),
+    radial-gradient(1.5px 1.5px at 44% 26%, #e6f2ff 50%, transparent 51%),
+    radial-gradient(1px 1px at 63% 12%, #fff 50%, transparent 51%),
+    radial-gradient(2px 2px at 71% 34%, #fff 50%, transparent 51%),
+    radial-gradient(1px 1px at 86% 22%, #e6f2ff 50%, transparent 51%),
+    radial-gradient(1.5px 1.5px at 6% 40%, #fff 50%, transparent 51%),
+    radial-gradient(1px 1px at 52% 46%, #fff 50%, transparent 51%),
+    radial-gradient(1.5px 1.5px at 94% 48%, #fff 50%, transparent 51%);
+  animation: xm-twinkle 3.6s ease-in-out infinite alternate;
+}
+
+.xm-moon {
+  position: absolute;
+  top: 6%;
+  right: 10%;
+  width: clamp(90px, 14vw, 170px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(circle at 64% 30%, rgba(190, 205, 225, 0.45) 0 9%, transparent 10%),
+    radial-gradient(circle at 34% 62%, rgba(190, 205, 225, 0.4) 0 12%, transparent 13%),
+    radial-gradient(circle at 40% 35%, #ffffff, #eef4ff 60%, #cfdcf0);
+  box-shadow: 0 0 50px 14px rgba(220, 236, 255, 0.3), 0 0 140px 50px rgba(180, 210, 255, 0.14);
+}
+
+/* เลื่อนบินข้ามฟ้าผ่านหน้าจันทร์ */
+.xm-sleigh {
+  position: absolute;
+  top: calc(6% + clamp(90px, 14vw, 170px) * 0.32);
+  left: 0;
+  width: clamp(130px, 17vw, 220px);
+  overflow: visible;
+  animation: xm-fly 26s linear infinite;
+  animation-delay: -9s;
+}
+
+/* ── เนินหิมะ ต้นสน บ้าน ของขวัญ ── */
+.xm-hills {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  width: 100%;
+  /* สูงตามสัดส่วน viewBox (6:1) บนจอกว้าง ไม่ให้ยอดต้นสนถูกตัด · จอแคบใช้ % ของจอแล้วตัดด้านข้างแทน */
+  height: max(26%, 16.7vw) !important;
+}
+
+.xm-window {
+  filter: drop-shadow(0 0 6px #ffc86a);
+  animation: xm-glow 3.4s ease-in-out infinite alternate;
+}
+
+/* ── หิมะตก ── */
+.xm-snow {
+  position: absolute;
+  inset: 0;
+}
+
+.xm-flake {
+  position: absolute;
+  top: -12px;
+  left: var(--x);
+  width: var(--s);
+  height: var(--s);
+  border-radius: 50%;
+  background: radial-gradient(circle, #fff 0 45%, rgba(255, 255, 255, 0) 70%);
+  opacity: 0.9;
+  animation: xm-fall var(--d) linear infinite;
+  animation-delay: var(--delay);
+}
+
+.xm-flake-star {
+  width: auto;
+  height: auto;
+  background: none;
+  color: #fff;
+  font-size: calc(var(--s) * 2.2);
+  line-height: 1;
+  text-shadow: 0 0 6px rgba(200, 225, 255, 0.8);
+}
+
+/* ── ลูกบอล/ดาวห้อยด้าย ── */
+.xm-hang {
+  --len: 70px;
+  position: absolute;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  transform-origin: 50% 0;
+  animation: xm-sway 4.5s ease-in-out infinite alternate;
+}
+
+.xm-hang-thread {
+  width: 1.5px;
+  height: var(--len);
+  background: linear-gradient(rgba(255, 230, 170, 0.25), rgba(255, 230, 170, 0.7));
+}
+
+.xm-hang svg {
+  width: 34px;
+  margin-top: -1px;
+  overflow: visible;
+  filter: drop-shadow(0 0 10px rgba(255, 120, 100, 0.45));
+}
+
+.xm-hang-body { fill: #d63a3a; }
+.xm-hang-cap { fill: #e6b84a; }
+.xm-hang-band { fill: none; stroke: rgba(255, 230, 150, 0.85); stroke-width: 1.6; }
+.xm-hang-shine { fill: rgba(255, 255, 255, 0.55); }
+
+.xm-hang-star svg { filter: drop-shadow(0 0 10px rgba(255, 210, 90, 0.75)); }
+.xm-star-body { fill: #ffd35a; stroke: #c48a10; stroke-width: 1.2; stroke-linejoin: round; }
+
+.xm-hang-1 { left: 7%; --len: 60px; }
+.xm-hang-2 { left: 17%; --len: 100px; animation-duration: 5.4s; animation-delay: -2s; }
+.xm-hang-2 svg { width: 30px; }
+.xm-hang-3 { left: 27%; --len: 40px; animation-duration: 6s; animation-delay: -1s; }
+.xm-hang-3 .xm-hang-body { fill: #2f8f5a; }
+.xm-hang-3 svg { width: 24px; }
+
+/* ── ระหว่างเล่น (christmas.js: AMBIENT_HTML) — อยู่ใต้ HUD เบา ๆ ไม่บังตู้ ── */
+.xm-vignette {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse at center, transparent 58%, rgba(10, 40, 50, 0.32) 100%);
+}
+
+.xm-hang-game {
+  --len: 34px;
+}
+
+.xm-hang-game svg {
+  width: 22px;
+}
+
+/* ซ้าย: ถัดจากปุ่มเติมเพชร (ไม่ซ่อนหลังแถบเหรียญ) · ขวา: ระหว่างปุ่มกล้องกับป้ายสถานะบันทึก */
+.xm-hang-game-l { left: max(23vw, 300px); }
+.xm-hang-game-m { left: calc(max(23vw, 300px) + 44px); --len: 52px; animation-duration: 5.2s; animation-delay: -3s; }
+.xm-hang-game-m svg { width: 20px; }
+.xm-hang-game-r { right: max(14vw, 210px); --len: 52px; animation-duration: 5.6s; animation-delay: -2s; }
+.xm-hang-game-r .xm-hang-body { fill: #2f8f5a; }
+
+/* หิมะระหว่างเล่น: น้อยและจางกว่าหน้าเริ่มเกม */
+.xm-snow-game .xm-flake {
+  opacity: 0.45;
+  animation-duration: calc(var(--d) * 1.5);
+}
+
+.christmas .tank-label {
+  background: rgba(12, 40, 34, 0.6);
+}
+
+.christmas .sidebar button:hover {
+  background: rgba(232, 66, 58, 0.22);
+}
+
+/* ── ไอคอน (christmas.js: SIDEBAR_ICONS, ICONS.jar) ── */
+.xm-icon {
+  overflow: visible;
+}
+
+/* ปุ่มกลมมุมขวาบน: รูปเดิม (สื่อความหมายชัด) แต่เป็นสีเขียวสนขอบทอง */
+.christmas .btn-round {
+  color: #fff4d6;
+  background: radial-gradient(circle at 50% 30%, #2a7a52, #0f3a28);
+  border-color: rgba(255, 214, 130, 0.65);
+  box-shadow: 0 0 12px rgba(255, 190, 80, 0.22), var(--shadow);
+}
+
+.christmas .btn-plus {
+  color: #fff;
+  background: linear-gradient(180deg, #ff6a5a, #c42a2a);
+  border-color: rgba(255, 248, 220, 0.75);
+  box-shadow: 0 3px 0 #6a1018, var(--shadow);
+}
+
+.christmas .feed-btn {
+  background: radial-gradient(circle at 50% 30%, #2a7a52, #0f3a28 75%);
+  border-color: rgba(255, 214, 130, 0.7);
+  box-shadow: 0 0 0 6px rgba(232, 66, 58, 0.2), 0 0 26px rgba(255, 180, 90, 0.22), var(--shadow);
+}
+
+/* เหรียญ: ดาวกลางเหรียญเป็นเกล็ดหิมะ */
+.christmas .coin-icon::after {
+  content: '❄';
+  font-size: 0.66em;
+}
+
+/* ── แอนิเมชัน ── */
+@keyframes xm-twinkle {
+  to { opacity: 0.45; }
+}
+
+@keyframes xm-fall {
+  from { transform: translate(0, 0); }
+  25% { transform: translate(var(--sway), 25vh); }
+  50% { transform: translate(0, 50vh); }
+  75% { transform: translate(calc(var(--sway) * -1), 75vh); }
+  to { transform: translate(0, calc(100vh + 20px)); }
+}
+
+@keyframes xm-fly {
+  0% { transform: translate(-260px, 30px) rotate(-4deg); }
+  100% { transform: translate(calc(100vw + 40px), -40px) rotate(-8deg); }
+}
+
+@keyframes xm-sway {
+  from { transform: rotate(-5deg); }
+  to { transform: rotate(5deg); }
+}
+
+@keyframes xm-glow {
+  from { opacity: 0.8; }
+  to { opacity: 1; }
+}
+
+/* จอแคบ (มือถือ): ลดของให้โลโก้และปุ่มอ่านง่าย */
+@media (max-width: 480px) {
+  .xm-hang-3,
+  .xm-hang-game,
+  .xm-snow .xm-flake:nth-child(3n) {
+    display: none;
+  }
+
+  .xm-moon {
+    top: 4%;
+    right: 6%;
+  }
+
+  .xm-sleigh {
+    top: calc(4% + clamp(90px, 14vw, 170px) * 0.32);
+  }
+
+  .xm-hills {
+    height: max(17%, 16.7vw) !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .xm-scene *,
+  .xm-ambient *,
+  .xm-scene,
+  .xm-ambient {
+    animation: none !important;
+  }
+
+  .xm-sleigh,
+  .xm-snow {
+    display: none;
+  }
+}
