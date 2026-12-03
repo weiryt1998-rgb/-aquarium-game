@@ -647,7 +647,270 @@ function buildClam(item) {
   return [lower, inner, upper];
 }
 
+// ── 🎄 ของตกแต่งคริสต์มาส ───────────────────────────────────
+// สร้างที่ความสูงราว 1 หน่วย แล้วเกมปรับขนาดตาม item.height เอง
+
+const XMAS_RED = '#c8202e';
+const XMAS_GOLD = '#f2c14e';
+
+const at = (x, y, z) => new THREE.Matrix4().makeTranslation(x, y, z);
+
+/** ดาว 5 แฉก (ระนาบ XY หนา depth) */
+function starGeometry(outer, inner, depth) {
+  const shape = new THREE.Shape();
+  for (let i = 0; i < 10; i++) {
+    const r = i % 2 ? inner : outer;
+    const a = Math.PI / 2 + (i / 10) * Math.PI * 2;
+    if (i === 0) shape.moveTo(Math.cos(a) * r, Math.sin(a) * r);
+    else shape.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+  }
+  shape.closePath();
+  return new THREE.ExtrudeGeometry(shape, { depth, bevelEnabled: true, bevelThickness: depth * 0.4, bevelSize: depth * 0.4, bevelSegments: 1 }).translate(0, 0, -depth / 2);
+}
+
+/** ไฟประดับ: ลูกไฟเล็กเรืองแสงกะพริบ แยก mesh ตามสี (ค่าเรืองแสงเป็นสีเดียวต่อวัสดุ) แต่ละสีกะพริบคนละจังหวะ */
+function fairyLights(points, radius = 0.035) {
+  const colors = ['#ffd75e', '#ff5a5a', '#6fd3ff', '#8dff8a', '#ff9de2'];
+  return colors.map((color, c) => {
+    const parts = points.filter((_p, i) => i % colors.length === c).map((p) => part(new THREE.SphereGeometry(radius, 8, 6), color, at(p.x, p.y, p.z)));
+    return glowMesh(merge(parts), { roughness: 0.3, emissive: new THREE.Color(color), emissiveIntensity: 1.6 }, glowPulseMod(1.6 + c * 0.45, 0.7));
+  });
+}
+
+/** กล่องของขวัญ: กล่องใหญ่ + กล่องเล็กซ้อน สีสุ่มจากชุดสี ผูกริบบิ้นและโบว์ */
+function buildXmasGift(item, rnd) {
+  const palettes = [
+    [XMAS_RED, XMAS_GOLD],
+    ['#1f7a3e', '#e8333f'],
+    ['#2a5fb8', '#e9eef5'],
+    ['#f3f0e8', XMAS_RED],
+    ['#7b3fa8', XMAS_GOLD],
+  ];
+  const paper = [];
+  const ribbon = [];
+  const box = (w, h, y, rot, [paperColor, ribbonColor]) => {
+    const m = new THREE.Matrix4().makeRotationY(rot);
+    const place = (geo, x, yy, z) => geo.applyMatrix4(at(x, yy, z)).applyMatrix4(m);
+    const pc = new THREE.Color(paperColor);
+    // ลายกระดาษห่อจุด ๆ จาง ๆ
+    paper.push(part(place(new THREE.BoxGeometry(w, h * 0.86, w), 0, y + h * 0.43, 0), (p, _n, out) => out.copy(pc).multiplyScalar(noise3(p.x * 18, p.y * 18, p.z * 18) > 0.72 ? 1.25 : 0.95)));
+    paper.push(part(place(new THREE.BoxGeometry(w * 1.06, h * 0.16, w * 1.06), 0, y + h * 0.92, 0), pc));
+    const t = w * 0.16;
+    ribbon.push(part(place(new THREE.BoxGeometry(t, h * 1.01, w * 1.08), 0, y + h / 2, 0), ribbonColor));
+    ribbon.push(part(place(new THREE.BoxGeometry(w * 1.08, h * 1.01, t), 0, y + h / 2, 0), ribbonColor));
+    // โบว์ 2 ห่วง + ปม
+    for (const s of [-1, 1]) {
+      const loop = new THREE.TorusGeometry(w * 0.16, w * 0.045, 6, 14).scale(1, 1, 0.6).rotateY(Math.PI / 2).rotateZ(s * 0.6);
+      ribbon.push(part(place(loop, s * w * 0.13, y + h + w * 0.12, 0), ribbonColor));
+    }
+    ribbon.push(part(place(new THREE.SphereGeometry(w * 0.07, 8, 6), 0, y + h + 0.02, 0), ribbonColor));
+  };
+  const first = Math.floor(rnd() * palettes.length);
+  box(0.8, 0.55, 0, rnd() * 0.5, palettes[first]);
+  if (rnd() < 0.7) box(0.45, 0.32, 0.55, 0.4 + rnd() * 0.8, palettes[(first + 1 + Math.floor(rnd() * 3)) % palettes.length]);
+  return [mesh(merge(paper), { roughness: 0.7 }), mesh(merge(ribbon), { roughness: 0.35, metalness: 0.35 })];
+}
+
+/** ไม้เท้าลูกกวาด: ด้ามตรงลายเกลียวแดงขาว + ส่วนโค้งเป็นปล้องสลับสี */
+function buildCandyCane(item, rnd) {
+  const r = 0.06;
+  const straight = 0.82;
+  const white = new THREE.Color('#fbfbfb');
+  const red = new THREE.Color(XMAS_RED);
+  const spiral = (p, _n, out) => out.copy(Math.sin(p.y * 34 + Math.atan2(p.z, p.x) * 2) > 0.1 ? red : white);
+  const parts = [part(new THREE.CylinderGeometry(r, r, straight, 16, 24), spiral, at(0, straight / 2, 0))];
+  // ส่วนโค้ง: ครึ่งวงกลมรัศมี R ต่อจากปลายด้าม
+  const R = 0.17;
+  const segs = 14;
+  for (let i = 0; i < segs; i++) {
+    const a0 = Math.PI - (i / segs) * Math.PI;
+    const a1 = Math.PI - ((i + 1) / segs) * Math.PI;
+    const p0 = new THREE.Vector3(R + Math.cos(a0) * R, straight + Math.sin(a0) * R, 0);
+    const p1 = new THREE.Vector3(R + Math.cos(a1) * R, straight + Math.sin(a1) * R, 0);
+    const dir = p1.clone().sub(p0);
+    const len = dir.length();
+    parts.push(part(new THREE.CylinderGeometry(r, r, len * 1.05, 16).translate(0, len / 2, 0), i % 2 ? white : red, alignMatrix(p0, dir)));
+    parts.push(part(new THREE.SphereGeometry(r, 12, 8), i % 2 ? white : red, at(p1.x, p1.y, p1.z)));
+  }
+  const tilt = new THREE.Matrix4().makeRotationZ((rnd() - 0.5) * 0.25);
+  const geo = merge(parts).applyMatrix4(tilt);
+  return [mesh(geo, { roughness: 0.25, metalness: 0.05 })];
+}
+
+/** ตุ๊กตาหิมะ: ก้อนหิมะ 3 ชั้น หมวกทรงสูง ผ้าพันคอ จมูกแครอท แขนกิ่งไม้ */
+function buildSnowman(item, rnd) {
+  const snowBase = new THREE.Color('#f4f8ff');
+  const snowFn = (p, _n, out) => out.copy(snowBase).multiplyScalar(0.88 + noise3(p.x * 9, p.y * 9, p.z * 9) * 0.14);
+  const balls = [
+    [0.32, 0.29],
+    [0.23, 0.72],
+    [0.17, 1.04],
+  ];
+  const snow = balls.map(([r, y]) => part(new THREE.SphereGeometry(r, 24, 16), snowFn, at(0, y, 0)));
+  const dark = [];
+  const coal = (x, y, z, s = 0.025) => dark.push(part(new THREE.SphereGeometry(s, 8, 6), '#1b1b22', at(x, y, z)));
+  // ตา + ปากยิ้ม + กระดุม
+  coal(-0.06, 1.08, 0.15);
+  coal(0.06, 1.08, 0.15);
+  for (let i = 0; i < 5; i++) {
+    const a = -0.6 + (i / 4) * 1.2;
+    coal(Math.sin(a) * 0.09, 0.99 - Math.cos(a) * 0.03, 0.155, 0.014);
+  }
+  for (const y of [0.66, 0.76, 0.86]) coal(0, y, Math.sqrt(Math.max(0, 0.23 ** 2 - (y - 0.72) ** 2)) + 0.005, 0.022);
+  // หมวกทรงสูง
+  dark.push(part(new THREE.CylinderGeometry(0.17, 0.17, 0.025, 20), '#1b1b22', at(0, 1.19, 0)));
+  dark.push(part(new THREE.CylinderGeometry(0.11, 0.115, 0.2, 20), '#1b1b22', at(0, 1.3, 0)));
+  const accent = [];
+  accent.push(part(new THREE.CylinderGeometry(0.117, 0.117, 0.04, 20), XMAS_RED, at(0, 1.225, 0)));
+  // ผ้าพันคอ + ชายผ้า
+  accent.push(part(new THREE.TorusGeometry(0.16, 0.045, 8, 22).rotateX(Math.PI / 2), XMAS_RED, at(0, 0.89, 0)));
+  accent.push(part(new THREE.BoxGeometry(0.08, 0.2, 0.03), XMAS_RED, at(0.09, 0.8, 0.16).multiply(new THREE.Matrix4().makeRotationZ(0.2))));
+  // จมูกแครอท
+  accent.push(part(new THREE.ConeGeometry(0.03, 0.15, 10).rotateX(Math.PI / 2), '#f07a1f', at(0, 1.03, 0.22)));
+  // แขนกิ่งไม้
+  const wood = [];
+  for (const s of [-1, 1]) {
+    const start = new THREE.Vector3(s * 0.2, 0.76, 0);
+    const dir = new THREE.Vector3(s, 0.55 + rnd() * 0.3, 0.1).normalize();
+    wood.push(part(new THREE.CylinderGeometry(0.014, 0.02, 0.36, 6).translate(0, 0.18, 0), '#5b3a22', alignMatrix(start, dir)));
+    const tip = start.clone().addScaledVector(dir, 0.26);
+    wood.push(part(new THREE.CylinderGeometry(0.01, 0.012, 0.1, 5).translate(0, 0.05, 0), '#5b3a22', alignMatrix(tip, new THREE.Vector3(s * 0.4, 1, 0).normalize())));
+  }
+  return [mesh(merge(snow), { roughness: 0.95 }), mesh(merge(dark), { roughness: 0.6 }), mesh(merge(accent), { roughness: 0.75 }), mesh(merge(wood), { roughness: 0.9 })];
+}
+
+/** บ้านขนมปังขิง: ผนังสีขนม หลังคาหิมะ ขอบไอซิ่ง ลูกกวาดประดับ หน้าต่างเรืองแสง */
+function buildGingerbread(item, rnd) {
+  const W = 1.1;
+  const D = 0.85;
+  const H = 0.6;
+  const roofH = 0.42;
+  const ginger = new THREE.Color('#a8642f');
+  const gingerFn = (p, _n, out) => out.copy(ginger).multiplyScalar(0.82 + noise3(p.x * 14, p.y * 14, p.z * 14) * 0.3);
+  const walls = [part(new THREE.BoxGeometry(W, H, D), gingerFn, at(0, H / 2, 0))];
+  // หน้าจั่ว: ปริซึมสามเหลี่ยม (ทรงกระบอก 3 เหลี่ยมวางนอน ยอดชี้ขึ้น) ฐานกว้าง W สูง roofH วางบนผนัง
+  const gr = W / Math.sqrt(3);
+  const gable = new THREE.CylinderGeometry(gr, gr, D, 3, 1).rotateX(-Math.PI / 2).scale(1, roofH / (1.5 * gr), 1);
+  walls.push(part(gable, gingerFn, at(0, H + (roofH / 3), 0)));
+  // ปล่องไฟ
+  walls.push(part(new THREE.BoxGeometry(0.14, 0.32, 0.14), gingerFn, at(W * 0.25, H + roofH * 0.7, -D * 0.15)));
+
+  const icing = [];
+  const pitch = Math.atan2(roofH, W / 2);
+  const slab = Math.hypot(W / 2, roofH) + 0.1;
+  for (const s of [-1, 1]) {
+    const m = at(s * W * 0.25, H + roofH / 2 + 0.03, 0).multiply(new THREE.Matrix4().makeRotationZ(-s * pitch));
+    icing.push(part(new THREE.BoxGeometry(slab, 0.07, D + 0.16), '#fbfdff', m));
+  }
+  icing.push(part(new THREE.BoxGeometry(0.18, 0.05, 0.18), '#fbfdff', at(W * 0.25, H + roofH * 0.7 + 0.17, -D * 0.15)));
+  // ขอบไอซิ่งตามมุมผนัง
+  for (const [x, z] of [[-W / 2, D / 2], [W / 2, D / 2], [-W / 2, -D / 2], [W / 2, -D / 2]]) {
+    icing.push(part(new THREE.CylinderGeometry(0.03, 0.03, H, 6), '#fbfdff', at(x, H / 2, z)));
+  }
+  icing.push(part(new THREE.BoxGeometry(W + 0.04, 0.04, 0.04), '#fbfdff', at(0, H, D / 2 + 0.01)));
+
+  const candy = [];
+  const candyColors = [XMAS_RED, '#2fa84f', '#ffd23f', '#ff7ac8', '#4fb5ff'];
+  for (let i = 0; i < 7; i++) {
+    candy.push(part(new THREE.SphereGeometry(0.035, 8, 6), candyColors[i % candyColors.length], at(lerp(-W * 0.42, W * 0.42, i / 6), H - 0.07, D / 2 + 0.02)));
+  }
+  // ประตูช็อกโกแลต + ลูกกวาดข้างประตู
+  candy.push(part(new THREE.BoxGeometry(0.2, 0.32, 0.03), '#4a2716', at(0, 0.16, D / 2 + 0.01)));
+  for (const s of [-1, 1]) candy.push(part(new THREE.CylinderGeometry(0.03, 0.03, 0.34, 8), (p, _n, out) => out.set(Math.sin(p.y * 60) > 0 ? XMAS_RED : '#ffffff'), at(s * 0.16, 0.17, D / 2 + 0.03)));
+
+  const windows = [];
+  for (const s of [-1, 1]) windows.push(part(new THREE.BoxGeometry(0.17, 0.15, 0.03), '#ffc861', at(s * W * 0.32, H * 0.55, D / 2 + 0.005)));
+  windows.push(part(new THREE.BoxGeometry(0.03, 0.15, 0.17), '#ffc861', at(W / 2 + 0.005, H * 0.55, 0)));
+  windows.push(part(new THREE.CylinderGeometry(0.07, 0.07, 0.03, 14).rotateX(Math.PI / 2), '#ffc861', at(0, H + roofH * 0.35, D / 2 + 0.005)));
+
+  return [
+    mesh(merge(walls), { roughness: 0.85 }),
+    mesh(merge(icing), { roughness: 0.6 }),
+    mesh(merge(candy), { roughness: 0.35 }),
+    glowMesh(merge(windows), { roughness: 0.4, emissive: new THREE.Color('#ffae3d'), emissiveIntensity: 0.9 }, glowPulseMod(0.9, 0.25)),
+  ];
+}
+
+/** ต้นคริสต์มาส: ใบสนซ้อน 4 ชั้น ลูกบอลประดับ ไฟกะพริบพันเป็นเกลียว และดาวเรืองแสงบนยอด */
+function buildXmasTree(item, rnd) {
+  const deep = new THREE.Color('#0b3d1f');
+  const light = new THREE.Color('#2b8a45');
+  const RIDGES = 16;
+  // ร่องระหว่างกิ่งสีเข้ม สันกิ่งสีอ่อน + ลายใบสนละเอียด
+  const needleFn = (p, _n, out) => {
+    const ridge = 0.5 + 0.5 * Math.cos(Math.atan2(p.z, p.x) * RIDGES);
+    out.copy(deep).lerp(light, 0.2 + ridge * 0.5 + (noise3(p.x * 22, p.y * 22, p.z * 22) - 0.5) * 0.3);
+  };
+  const tiers = [
+    [0.5, 0.42, 0.2],
+    [0.42, 0.38, 0.47],
+    [0.32, 0.34, 0.72],
+    [0.21, 0.3, 0.95],
+  ];
+  const needles = [];
+  for (const [r, h, y] of tiers) {
+    // สันกิ่งเป็นริ้วรอบต้น ปลายกิ่งห้อยลงที่ขอบล่าง (ขอบหยัก) และผิวเว้าเล็กน้อยเหมือนกิ่งสนลู่ลง
+    const cone = new THREE.ConeGeometry(r, h, RIDGES * 4, 8, true);
+    const pos = cone.attributes.position;
+    for (let i = 0; i < pos.count; i++) {
+      _v.fromBufferAttribute(pos, i);
+      const t = (h / 2 - _v.y) / h; // 0 ยอด → 1 ขอบล่าง
+      const ridge = Math.cos(Math.atan2(_v.z, _v.x) * RIDGES);
+      const s = 1 + ridge * 0.07 * t - 0.08 * Math.sin(t * Math.PI);
+      _v.x *= s;
+      _v.z *= s;
+      if (t > 0.999) _v.y -= 0.04 * (0.5 + 0.5 * ridge);
+      pos.setXYZ(i, _v.x, _v.y, _v.z);
+    }
+    cone.computeVertexNormals();
+    needles.push(part(cone, needleFn, at(0, y + h / 2, 0)));
+    // ใต้ชั้น (มองจากมุมต่ำจะไม่เห็นทะลุ)
+    needles.push(part(new THREE.CircleGeometry(r * 0.98, RIDGES * 2).rotateX(Math.PI / 2), deep, at(0, y + 0.005, 0)));
+  }
+  const trunk = [part(new THREE.CylinderGeometry(0.07, 0.09, 0.24, 10), '#5b3a22', at(0, 0.12, 0))];
+  // กระถางไม้
+  trunk.push(part(new THREE.CylinderGeometry(0.16, 0.13, 0.14, 14), '#8a2a22', at(0, 0.07, 0)));
+
+  // ลูกบอลประดับบนผิวแต่ละชั้น
+  const baubles = [];
+  const baubleColors = [XMAS_RED, XMAS_GOLD, '#2f6fd1', '#c9ced6', '#b02fa0'];
+  let k = 0;
+  for (const [r, h, y] of tiers) {
+    const n = Math.round(r * 14);
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * Math.PI * 2 + rnd() * 0.5;
+      const t = 0.15 + rnd() * 0.35; // ใกล้ขอบล่างของชั้น
+      const rr = r * (1 - t) + 0.02;
+      baubles.push(part(new THREE.SphereGeometry(0.035 + rnd() * 0.015, 10, 8), baubleColors[k++ % baubleColors.length], at(Math.cos(a) * rr, y + h * t, Math.sin(a) * rr)));
+    }
+  }
+  // ไฟพันเป็นเกลียวจากล่างขึ้นบน
+  const lights = [];
+  const turns = 4.5;
+  const count = 46;
+  for (let i = 0; i < count; i++) {
+    const u = i / (count - 1);
+    const y = 0.22 + u * 0.95;
+    const outline = Math.max(0.05, 0.47 * (1 - u) + 0.03);
+    const a = u * turns * Math.PI * 2;
+    lights.push(new THREE.Vector3(Math.cos(a) * outline, y, Math.sin(a) * outline));
+  }
+  const star = part(starGeometry(0.1, 0.045, 0.03), XMAS_GOLD, at(0, 1.33, 0));
+  return [
+    mesh(merge(needles), { roughness: 0.9 }),
+    mesh(merge(trunk), { roughness: 0.85 }),
+    mesh(merge(baubles), { roughness: 0.2, metalness: 0.7 }),
+    ...fairyLights(lights, 0.028),
+    glowMesh(merge([star]), { roughness: 0.3, metalness: 0.4, emissive: new THREE.Color('#ffcf4a'), emissiveIntensity: 1.1 }, glowPulseMod(1.4, 0.35)),
+  ];
+}
+
 const BUILDERS = {
+  xmas_gift: buildXmasGift,
+  xmas_candycane: buildCandyCane,
+  xmas_snowman: buildSnowman,
+  xmas_gingerbread: buildGingerbread,
+  xmas_tree: buildXmasTree,
   snail: buildSnail,
   clam: buildClam,
   vallis: buildVallis,

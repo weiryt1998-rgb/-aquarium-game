@@ -16,6 +16,10 @@
  * pearl       = ผลิตไข่มุกเป็นระยะ (ดู shared/economy.js → pearlReadyAt)
  * model.fallback = false → ไม่ใช้ไฟล์กลางของหมวด (plant.glb / rock.glb) แทน เพราะรูปทรงเฉพาะตัว
  *
+ * ── ของเทศกาล (data/events.js) ──
+ * season = ขายเฉพาะช่วงเทศกาล (หมดเขตแล้วชิ้นที่วางไว้ยังอยู่ ย้าย/ขายคืนได้ แต่ซื้อเพิ่มไม่ได้)
+ * unlock = id กล่องของขวัญที่ต้องเปิดก่อน (ของรางวัล: วางฟรี ปลดล็อกแล้ววางได้ตลอดแม้หมดเทศกาล)
+ *
  * ── หอย (หมวด critter) = ของตกแต่งที่มีชีวิต เคลื่อนที่ได้ ไม่ตาย ไม่ต้องดูแล ไม่ขยายพันธุ์ ──
  * critter.move  = 'glass' คลานบนกระจกด้านในฝั่งซ้าย หลัง ขวา (วางบนทรายแล้วคลานไปเกาะกระจกเอง · ไม่เกาะกระจกหน้า ไม่บังวิว)
  *                 'floor' คลานบนพื้นทราย ไปเก็บกินของเสียที่ปลาปล่อยลงมา
@@ -34,6 +38,8 @@ export const DECOR_CATEGORIES = [
   { id: 'rock', name: 'หิน', icon: '🪨', fallbackModel: 'models/decor/rock.glb' },
   { id: 'ornament', name: 'ของตกแต่ง', icon: '🏰', fallbackModel: null },
   { id: 'critter', name: 'หอย', icon: '🐌', fallbackModel: null },
+  // แสดงในแถบตกแต่งเฉพาะช่วงเทศกาล หรือเมื่อปลดล็อกของรางวัลแล้ว (ui/DecorToolbar.js)
+  { id: 'xmas', name: 'คริสต์มาส', icon: '🎄', fallbackModel: null },
 ];
 
 export const DECOR_ITEMS = [
@@ -597,6 +603,94 @@ export const DECOR_ITEMS = [
     critter: { move: 'stay', gape: 0.32 },
     ecology: { filter: 0.05 },
     color: '#6f6a4a',
+  },
+
+  // ── 🎄 เทศกาลคริสต์มาส ────────────────────────────────────
+  {
+    id: 'xmas_gift',
+    name: 'กล่องของขวัญ',
+    description: 'กล่องของขวัญผูกโบว์ ฝาแง้มปล่อยฟองอากาศออกมาเป็นระยะ',
+    category: 'xmas',
+    season: 'christmas',
+    price: { coins: 120 },
+    model: decorModel('xmas_gift', { fallback: false }),
+    placeholder: 'xmas_gift',
+    height: 0.75,
+    radius: 0.45,
+    obstacle: true,
+    happiness: 4,
+    cleanBonus: 0,
+    maxPerTank: 6,
+    bubbles: { rate: 0.3, burst: 5, burstInterval: 9 },
+    color: '#d1343f',
+  },
+  {
+    id: 'xmas_candycane',
+    name: 'ไม้เท้าลูกกวาด',
+    description: 'ลูกกวาดลายแดงขาวปักทราย ปลาว่ายลอดใต้ส่วนโค้งได้',
+    category: 'xmas',
+    season: 'christmas',
+    price: { coins: 80 },
+    model: decorModel('xmas_candycane', { fallback: false }),
+    placeholder: 'xmas_candycane',
+    height: 1.2,
+    radius: 0.3,
+    obstacle: false,
+    happiness: 3,
+    cleanBonus: 0,
+    maxPerTank: 6,
+    color: '#f2f2f2',
+  },
+  {
+    id: 'xmas_snowman',
+    name: 'ตุ๊กตาหิมะใต้น้ำ',
+    description: 'ของรางวัลจากกล่องของขวัญใบที่ 4 — ตุ๊กตาหิมะใส่หมวกพันผ้าพันคอ ไม่ละลายแม้อยู่ใต้น้ำ',
+    category: 'xmas',
+    unlock: 'xg_4',
+    price: null,
+    model: decorModel('xmas_snowman', { fallback: false }),
+    placeholder: 'xmas_snowman',
+    height: 1.4,
+    radius: 0.5,
+    obstacle: true,
+    happiness: 6,
+    cleanBonus: 0,
+    maxPerTank: 1,
+    color: '#f4f8ff',
+  },
+  {
+    id: 'xmas_gingerbread',
+    name: 'บ้านขนมปังขิง',
+    description: 'ของรางวัลจากกล่องของขวัญใบที่ 8 — บ้านขนมหวานหลังคาหิมะ หน้าต่างเรืองแสงอุ่น ๆ',
+    category: 'xmas',
+    unlock: 'xg_8',
+    price: null,
+    model: decorModel('xmas_gingerbread', { fallback: false }),
+    placeholder: 'xmas_gingerbread',
+    height: 1.3,
+    radius: 0.75,
+    obstacle: true,
+    happiness: 8,
+    cleanBonus: 0,
+    maxPerTank: 1,
+    color: '#a8642f',
+  },
+  {
+    id: 'xmas_tree',
+    name: 'ต้นคริสต์มาสใต้น้ำ',
+    description: 'รางวัลใหญ่จากกล่องของขวัญใบสุดท้าย — ต้นสนประดับไฟกะพริบและดาวเรืองแสงบนยอด',
+    category: 'xmas',
+    unlock: 'xg_12',
+    price: null,
+    model: decorModel('xmas_tree', { fallback: false }),
+    placeholder: 'xmas_tree',
+    height: 2.8,
+    radius: 0.85,
+    obstacle: true,
+    happiness: 12,
+    cleanBonus: 0,
+    maxPerTank: 1,
+    color: '#1f7a3e',
   },
 ];
 

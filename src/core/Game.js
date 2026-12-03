@@ -29,9 +29,11 @@ import { sharedUniforms } from '../render/shaderMods.js';
 import { getSpecies } from '../data/fish.js';
 import { getFood, CARE_ITEMS } from '../data/food.js';
 import { TANK_TYPES, getTankType, tankTier } from '../data/tanks.js';
-import { rand } from '../utils/math.js';
+import { rand, todayKey } from '../utils/math.js';
 import { LIMITS } from '../shared/constants.js';
 import { pearlReadyAt } from '../shared/economy.js';
+import { nextGift } from '../shared/events.js';
+import { XMAS_GIFTS, seasonActive } from '../data/events.js';
 
 /**
  * ตัวควบคุมหลักของเกม — สร้างทุกระบบ, game loop และคำสั่งระดับเกม (ซื้อ ขาย ให้อาหาร ฯลฯ)
@@ -125,6 +127,9 @@ export class Game {
     if (this.state.isNewGame) {
       setTimeout(() => this.ui.toast('👋 ยินดีต้อนรับ! ลองกดปุ่ม "ให้อาหาร" มุมขวาล่าง แล้วแตะเหรียญที่ปลาผลิตออกมา'), 800);
     }
+    // 🎄 ช่วงคริสต์มาส: บอกว่ามีกล่องของขวัญรอเปิด (เปิดพร้อมรางวัลประจำวันที่ปุ่มภารกิจ)
+    const gift = seasonActive('christmas', todayKey()) && this.missions.canClaimDaily() ? nextGift(this.state.data) : null;
+    if (gift) setTimeout(() => this.ui.toast(`🎁 กล่องของขวัญคริสต์มาสใบที่ ${XMAS_GIFTS.indexOf(gift) + 1} รอเปิดอยู่ — กดปุ่ม + แล้วรับรางวัลประจำวัน`, 'success'), 2200);
   }
 
   // ── ตู้ปลา ──────────────────────────────────────────────────

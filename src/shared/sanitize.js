@@ -3,6 +3,7 @@ import { FISH_SPECIES, getSpecies } from '../data/fish.js';
 import { getDecorItem } from '../data/decor.js';
 import { FOOD_TYPES, CARE_ITEMS, getFood } from '../data/food.js';
 import { MISSIONS } from '../data/missions.js';
+import { XMAS_GIFTS } from '../data/events.js';
 import { getTankType } from '../data/tanks.js';
 import { createDefaultState } from '../core/GameState.js';
 import { clamp, todayKey, uid } from '../utils/math.js';
@@ -130,6 +131,8 @@ function sanitizeMissions(raw, today) {
     if (isNum(p) && p > 0) progress[m.id] = Math.floor(clamp(p, 0, m.target));
     if (obj(src.claimed)[m.id] === true) claimed[m.id] = true;
   }
+  // กล่องของขวัญคริสต์มาสที่เปิดแล้ว (data/events.js) เก็บรวมใน claimed
+  for (const g of XMAS_GIFTS) if (obj(src.claimed)[g.id] === true) claimed[g.id] = true;
   return { day: typeof src.day === 'string' && DAY_RE.test(src.day) ? src.day : today, progress, claimed };
 }
 

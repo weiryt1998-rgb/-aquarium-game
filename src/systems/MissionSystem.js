@@ -1,6 +1,7 @@
 import { CONFIG } from '../config.js';
 import { EV } from '../core/EventBus.js';
 import { MISSIONS } from '../data/missions.js';
+import { missionActive, openNextGift } from '../shared/events.js';
 import { todayKey } from '../utils/math.js';
 
 /** นับความคืบหน้าภารกิจจากเหตุการณ์ในเกม และจ่ายรางวัล */
@@ -48,8 +49,13 @@ export class MissionSystem {
     return !!this.data.claimed[m.id];
   }
 
+  /** ภารกิจที่แสดง/นับได้วันนี้ (ภารกิจเทศกาลเฉพาะช่วงเทศกาล) */
+  isActive(m) {
+    return missionActive(m, todayKey());
+  }
+
   canClaim(m) {
-    return this.isComplete(m) && !this.isClaimed(m);
+    return this.isActive(m) && this.isComplete(m) && !this.isClaimed(m);
   }
 
   #onEvent(event, payload) {
@@ -57,6 +63,7 @@ export class MissionSystem {
     if (!list) return;
     this.ensureDay();
     for (const m of list) {
+      if (!this.isActive(m)) continue; // ภารกิจเทศกาลนับเฉพาะช่วงเทศกาล (เหมือน shared/economy.js → bumpMissions)
       const before = this.data.progress[m.id] ?? 0;
       if (this.isClaimed(m) || before >= m.target) continue;
       const after = Math.min(m.target, before + (payload?.amount ?? 1));
@@ -77,7 +84,7 @@ export class MissionSystem {
     this.gaugeTimer = 2;
     this.ensureDay();
     for (const m of MISSIONS) {
-      if (!m.gauge || this.isClaimed(m) || (this.data.progress[m.id] ?? 0) >= m.target) continue;
+      if (!m.gauge || !this.isActive(m) || this.isClaimed(m) || (this.data.progress[m.id] ?? 0) >= m.target) continue;
       if (m.gauge(this.game.state.data) >= m.target) {
         this.data.progress[m.id] = m.target;
         this.#completed(m);
@@ -100,13 +107,24 @@ export class MissionSystem {
     return this.game.state.data.dailyRewardDay !== todayKey();
   }
 
+  /**
+   * รับรางวัลประจำวัน — ช่วงคริสต์มาสเปิดกล่องของขวัญถัดไปด้วย (กฎเดียวกับคำสั่ง claimDaily)
+   * @returns {false | { gift: object|null }}
+   */
   claimDaily() {
     if (!this.canClaimDaily()) return false;
-    this.game.state.data.dailyRewardDay = todayKey();
-    this.game.state.earn(CONFIG.dailyReward);
-    this.game.state.record({ type: 'claimDaily' });
+    const state = this.game.state;
+    const day = todayKey();
+    state.data.dailyRewardDay = day;
+    state.earn(CONFIG.dailyReward);
+    const gift = openNextGift(state.data, day);
+    if (gift) {
+      this.game.events.emit(EV.CURRENCY, { coins: state.coins, gems: state.gems, reward: gift.reward });
+      for (const key of Object.keys(gift.items ?? {})) this.game.events.emit(EV.INVENTORY, { key, count: state.itemCount(key) });
+    }
+    state.record({ type: 'claimDaily' });
     this.game.sound.play('buy');
-    return true;
+    return { gift };
   }
 
   get claimableCount() {

@@ -3,7 +3,9 @@ import { CONFIG } from '../config.js';
 import { EV } from '../core/EventBus.js';
 import { Decoration } from '../entities/Decoration.js';
 import { getDecorItem } from '../data/decor.js';
-import { atDecorLimit } from '../shared/economy.js';
+import { atDecorLimit, decorSellValue } from '../shared/economy.js';
+import { decorBlock } from '../shared/events.js';
+import { todayKey } from '../utils/math.js';
 
 /**
  * โหมดตกแต่งตู้: เลือกของ → วางบนพื้นทราย, ลากเพื่อย้าย, หมุน, ขายคืน
@@ -58,6 +60,12 @@ export class PlacementController {
     if (!item) return;
     this.cancelPlacing();
     this.select(null);
+    const block = decorBlock(this.game.state.data, item, todayKey());
+    if (block) {
+      this.game.sound.play('error');
+      this.game.ui.toast(block === 'locked' ? `${item.name}ปลดล็อกจากกล่องของขวัญคริสต์มาส` : `${item.name}หมดเขตวางขายแล้ว`, 'warn');
+      return;
+    }
     if (atDecorLimit(this.game.state.activeTank, item)) {
       this.game.sound.play('error');
       this.game.ui.toast(`${item.name}วางได้ตู้ละ ${item.maxPerTank} ${item.critter ? 'ตัว' : 'ชิ้น'}`, 'warn');
@@ -220,8 +228,7 @@ export class PlacementController {
   }
 
   sellValue(decor) {
-    const p = decor.item.price;
-    return { coins: Math.floor((p.coins ?? 0) * CONFIG.decorSellRate), gems: Math.floor((p.gems ?? 0) * CONFIG.decorSellRate) };
+    return decorSellValue(decor.item);
   }
 
   sellSelected() {

@@ -3,6 +3,7 @@ import { getSpecies } from '../data/fish.js';
 import { FOOD_TYPES } from '../data/food.js';
 import { getTankType } from '../data/tanks.js';
 import { MISSIONS } from '../data/missions.js';
+import { missionActive } from '../data/events.js';
 import { clamp } from '../utils/math.js';
 import { LIMITS } from './constants.js';
 
@@ -196,7 +197,7 @@ export function ensureMissionDay(game, day) {
 export function bumpMissions(game, event, amount, day) {
   ensureMissionDay(game, day);
   for (const m of MISSIONS) {
-    if (m.event !== event) continue;
+    if (m.event !== event || !missionActive(m, day)) continue; // ภารกิจเทศกาลนับเฉพาะช่วงเทศกาล
     const before = game.missions.progress[m.id] ?? 0;
     if (game.missions.claimed[m.id] || before >= m.target) continue;
     game.missions.progress[m.id] = Math.min(m.target, before + amount);

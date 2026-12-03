@@ -11,6 +11,9 @@ import assert from 'node:assert/strict';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright-core';
+import { CONFIG } from '../../src/config.js';
+import { XMAS_GIFTS, seasonActive } from '../../src/data/events.js';
+import { todayKey } from '../../src/utils/math.js';
 import { build, preview } from 'vite';
 import { allowPlayer, clearFirestore, createUser, deleteDoc, listDocs, readDoc, resetEmulators, setSparkPlayer } from '../../scripts/emulator-api.mjs';
 
@@ -18,7 +21,9 @@ const MODE = process.argv.includes('functions') ? 'functions' : 'rules';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const OUT_DIR = path.join(ROOT, 'test-results', `e2e-dist-${MODE}`);
 const PORT = MODE === 'rules' ? 5198 : 5199;
-const URL = `http://127.0.0.1:${PORT}/`;
+// ?christmas=0 ปิดแค่ธีมหน้าจอคริสต์มาส (src/seasonal/) — แอนิเมชัน CSS จำนวนมากทำให้ Chrome แบบ swiftshader คลิกปุ่มไม่ทัน
+// อีเวนต์ในเกม (data/events.js) ยังเปิดตามวันที่เหมือนเดิม
+const URL = `http://127.0.0.1:${PORT}/?christmas=0`;
 const EMAIL = 'player@aquarium.test';
 const PASSWORD = 'e2e-test-password-only';
 const log = (...a) => console.log(`[e2e:${MODE}]`, ...a);
@@ -457,8 +462,12 @@ test('15b) ให้อาหาร / ขายปลา / รับรางว
   await A.page.click('[data-action="missions"]');
   await A.page.click('[data-action="claim-daily"]');
   await closePanel(A);
-  const afterDaily = await waitCloud((d) => d.game.dailyRewardDay !== null && d.game.coins === afterSell.game.coins + 200, 'claim daily');
+  // ช่วงคริสต์มาส (data/events.js) รางวัลประจำวันเปิดกล่องของขวัญใบแรกด้วย
+  const firstGift = seasonActive('christmas', todayKey()) ? XMAS_GIFTS[0] : null;
+  const dailyCoins = CONFIG.dailyReward.coins + (firstGift?.reward?.coins ?? 0);
+  const afterDaily = await waitCloud((d) => d.game.dailyRewardDay !== null && d.game.coins === afterSell.game.coins + dailyCoins, 'claim daily');
   assert.equal(await coinsOf(A), afterDaily.game.coins);
+  if (firstGift) assert.equal(afterDaily.game.missions.claimed[firstGift.id], true, 'เปิดกล่องของขวัญใบแรกและบันทึกผ่าน Security Rules');
 
   // วางของตกแต่ง: เลือกของแล้ววางลงบนพื้นทรายด้วย API ของโหมดตกแต่ง (เหมือนคลิกพื้นทราย)
   const placed = await A.page.evaluate(() => {

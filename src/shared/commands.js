@@ -9,6 +9,7 @@ import { clamp } from '../utils/math.js';
 import { FEED_WINDOW_MS, LIMITS } from './constants.js';
 import { breedGroupOf, dueAt, isPregnant, planOffspring, restEndsAt, sanitizeFetus } from './breeding.js';
 import { sanitizeGenes } from '../models/molly/genetics.js';
+import { decorBlock, missionActive, openNextGift } from './events.js';
 import { actionTime, applySunflowerAction, sunflowerAt, sunflowerBlock } from './garden.js';
 import {
   addItem,
@@ -331,6 +332,8 @@ const HANDLERS = {
     const tank = needTank(game, c.tankId);
     const input = c.decor ?? fail('invalid', 'decor');
     const item = getDecorItem(input.itemId) ?? fail('invalid', 'item');
+    const block = decorBlock(game, item, ctx.day); // ของรางวัลที่ยังไม่ปลดล็อก / ของเทศกาลที่หมดเขตขาย
+    if (block) fail('invalid', block);
     const id = needId(input.id, 'decor.id');
     if (findDecorAnywhere(game, id)) fail('invalid', 'duplicate-id');
     if (tank.decor.length >= LIMITS.decorPerTank || atDecorLimit(tank, item)) fail('limit');
@@ -420,6 +423,7 @@ const HANDLERS = {
   // ── ภารกิจ / รางวัล ────────────────────────────────────────
   claimMission(game, meta, c, ctx) {
     const mission = MISSIONS.find((m) => m.id === c.missionId) ?? fail('invalid', 'mission');
+    if (!missionActive(mission, ctx.day)) fail('invalid', 'out-of-season');
     ensureMissionDay(game, ctx.day);
     if (game.missions.claimed[mission.id]) fail('already-claimed');
     if (missionProgress(game, mission) < mission.target) fail('not-complete');
@@ -428,11 +432,13 @@ const HANDLERS = {
     return { reward: mission.reward };
   },
 
+  /** รางวัลประจำวัน — ช่วงคริสต์มาสเปิดกล่องของขวัญถัดไปด้วย (shared/events.js) */
   claimDaily(game, meta, c, ctx) {
     if (game.dailyRewardDay === ctx.day) fail('already-claimed');
     game.dailyRewardDay = ctx.day;
     earn(game, CONFIG.dailyReward);
-    return { reward: CONFIG.dailyReward };
+    const gift = openNextGift(game, ctx.day);
+    return gift ? { reward: CONFIG.dailyReward, gift: gift.id } : { reward: CONFIG.dailyReward };
   },
 };
 

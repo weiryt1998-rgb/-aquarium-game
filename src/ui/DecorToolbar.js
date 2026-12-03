@@ -3,6 +3,9 @@ import { atDecorLimit } from '../shared/economy.js';
 import { ICONS } from './icons.js';
 import { priceHtml } from './helpers.js';
 import { ecologyReduction } from '../sim/ecology.ts';
+import { seasonActive } from '../data/events.js';
+import { decorBlock } from '../shared/events.js';
+import { todayKey } from '../utils/math.js';
 
 /** บทบาทของหอยเป็นข้อความสั้น ๆ */
 const ecologyText = (e = {}) =>
@@ -34,16 +37,45 @@ export class DecorToolbar {
     this.root.classList.add('hidden');
   }
 
+  /**
+   * ของที่แสดงในแถบ: ของเทศกาลแสดงเฉพาะช่วงเทศกาล · ของรางวัลแสดงช่วงเทศกาล (ล็อกไว้) หรือเมื่อปลดล็อกแล้ว
+   * หมวดที่ไม่มีของให้แสดงจะถูกซ่อน (หมวดคริสต์มาสหลังหมดเทศกาลถ้าไม่ได้ปลดล็อกอะไรไว้)
+   */
+  #visibleItems(day) {
+    const data = this.game.state.data;
+    return DECOR_ITEMS.filter((i) => {
+      if (i.unlock) return seasonActive('christmas', day) || data.missions.claimed[i.unlock] === true;
+      return !i.season || seasonActive(i.season, day);
+    });
+  }
+
   render() {
     const placement = this.game.placement;
     const state = this.game.state;
     this.lastCoins = state.coins;
-    const items = DECOR_ITEMS.filter((i) => i.category === this.category)
+    const day = todayKey();
+    const visible = this.#visibleItems(day);
+    const categories = DECOR_CATEGORIES.filter((c) => visible.some((i) => i.category === c.id));
+    if (!categories.some((c) => c.id === this.category)) this.category = categories[0].id;
+    const items = visible
+      .filter((i) => i.category === this.category)
       .map((item) => {
         const active = placement.previewItem?.id === item.id;
+        const locked = decorBlock(state.data, item, day) === 'locked';
         const full = atDecorLimit(state.activeTank, item);
-        const poor = full || !state.canAfford(item.price);
-        const title = item.pearl
+        const poor = locked || full || !state.canAfford(item.price);
+        if (locked) {
+          const n = Number(item.unlock.replace('xg_', ''));
+          return `
+          <button class="decor-item poor locked" data-action="place" data-id="${item.id}" title="${item.name} — ${item.description}">
+            <img src="${this.game.thumbs.decor(item)}" alt="" draggable="false">
+            <span>${item.name}</span>
+            <small>🔒 กล่องใบที่ ${n}</small>
+          </button>`;
+        }
+        const title = item.description && !item.critter && !item.pearl
+          ? `${item.name} — ${item.description}`
+          : item.pearl
           ? `${item.name} — เปิดฝาพร้อมไข่มุกทุก ${item.pearl.interval / 60} นาที แตะเก็บได้ ${item.pearl.reward.coins} เหรียญ`
           : item.critter
             ? `${item.name} — ${item.description} (${ecologyText(item.ecology)} · ตู้ละไม่เกิน ${item.maxPerTank} ตัว)`
@@ -67,7 +99,7 @@ export class DecorToolbar {
       <aside class="decor-panel">
         <header><b>🪴 ตกแต่งตู้</b>${eco > 0 ? `<small title="หอยในตู้ช่วยกินตะไคร่ เก็บของเสีย และกรองน้ำ">🐌 ระบบนิเวศช่วยให้น้ำสกปรกช้าลง ${Math.round(eco * 100)}%</small>` : ''}</header>
         <div class="cat-tabs">
-          ${DECOR_CATEGORIES.map((c) => `<button class="${c.id === this.category ? 'active' : ''}" data-action="cat" data-id="${c.id}" title="${c.name}">${c.icon}<span>${c.name}</span></button>`).join('')}
+          ${categories.map((c) => `<button class="${c.id === this.category ? 'active' : ''}" data-action="cat" data-id="${c.id}" title="${c.name}">${c.icon}<span>${c.name}</span></button>`).join('')}
         </div>
         <div class="decor-grid">${items}</div>
         <label class="snap-toggle"><input type="checkbox" data-action="snap" ${placement.snap ? 'checked' : ''}> ยึดตามกริด</label>

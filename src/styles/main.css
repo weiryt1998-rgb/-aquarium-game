@@ -1729,6 +1729,85 @@ button.currency:hover {
   animation: wiggle 1.2s infinite;
 }
 
+/* 🎄 อีเวนต์คริสต์มาส: ปฏิทินกล่องของขวัญ 12 ใบ */
+.xmas-event {
+  margin: 14px 0 4px;
+  padding: 4px 12px 12px;
+  border-radius: 18px;
+  background: linear-gradient(160deg, rgba(200, 32, 46, 0.22), rgba(31, 122, 62, 0.18));
+  border: 1px solid rgba(255, 207, 63, 0.3);
+}
+
+.xmas-calendar {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 6px;
+  margin: 6px 0 8px;
+}
+
+.xmas-box {
+  position: relative;
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  font-size: 1.2rem;
+  filter: grayscale(0.6);
+  opacity: 0.75;
+}
+
+.xmas-box b {
+  position: absolute;
+  top: 3px;
+  left: 6px;
+  font-size: 0.68rem;
+  color: var(--muted);
+}
+
+.xmas-box.special {
+  border-color: rgba(255, 207, 63, 0.45);
+}
+
+.xmas-box.opened {
+  filter: none;
+  opacity: 1;
+  background: rgba(79, 224, 125, 0.14);
+  border-color: rgba(79, 224, 125, 0.45);
+}
+
+.xmas-box.next {
+  filter: none;
+  opacity: 1;
+  border-color: var(--gold);
+}
+
+.xmas-box.next.ready {
+  background: rgba(255, 207, 63, 0.22);
+  box-shadow: 0 0 12px rgba(255, 207, 63, 0.55);
+}
+
+.xmas-box.next.ready span {
+  animation: wiggle 1.2s infinite;
+}
+
+.xmas-status {
+  margin: 0 0 8px;
+  font-size: 0.85rem;
+  color: var(--text);
+}
+
+.decor-item.locked small {
+  color: var(--gold);
+}
+
+@media (max-width: 760px) {
+  .xmas-calendar {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+}
+
 @keyframes wiggle {
   25% {
     transform: rotate(-10deg);
