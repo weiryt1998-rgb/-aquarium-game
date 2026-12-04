@@ -3,7 +3,7 @@
 เกมเลี้ยงปลา 3 มิติที่เล่นผ่านเว็บเบราว์เซอร์ สร้างด้วย **Three.js + WebGL + Vite** (ไม่ใช้ Unity หรือ Unreal)
 ผู้เล่นเลี้ยงปลา ตกแต่งตู้ และดูแลให้ปลามีความสุข
 
-**▶ เล่นออนไลน์:** https://weiryt1998-rgb.github.io/-aquarium-game/
+**▶ เล่นออนไลน์:** https://fish-gmae.netlify.app/
 
 ## วิธีรัน
 
@@ -198,11 +198,10 @@ model: { url: 'models/fish/betta.glb', rotation: [0, -Math.PI / 2, 0], scale: 1.
 - **ดีบัก**: เปิด DevTools แล้วพิมพ์ `game` เพื่อดูสถานะ (การแก้ตัวเลขเงินใน `game.state` ไม่ถูกบันทึก เพราะเซฟถูกคำนวณใหม่จากคำสั่งบนเซฟล่าสุดเสมอ)
 - **เริ่มเกมใหม่**: ตั้งค่า → รีเซ็ตเซฟ (มีผลทุกอุปกรณ์ สำรองให้ก่อนอัตโนมัติ)
 
-## เผยแพร่บน GitHub Pages
+## เผยแพร่บน Netlify
 
-ทุกครั้งที่ push ขึ้น branch `main` ระบบ GitHub Actions ([.github/workflows/deploy.yml](.github/workflows/deploy.yml))
-จะ build เกมและอัปโหลดขึ้น GitHub Pages ให้อัตโนมัติ (ใช้เวลาประมาณ 1–2 นาที ดูสถานะได้ที่แท็บ Actions ของ repo)
-ต้องตั้งค่า Firebase เป็น repository variables (`VITE_*`) ก่อน — ดู [docs/CLOUD_SAVE.md](docs/CLOUD_SAVE.md)
+ทุกครั้งที่ push ขึ้น branch `main` Netlify จะ build เกมตาม [netlify.toml](netlify.toml) แล้วอัปโหลดขึ้น https://fish-gmae.netlify.app/ ให้อัตโนมัติ
+ค่าตั้ง Firebase (`VITE_*`) ตั้งไว้ที่ Netlify → Site configuration → Environment variables — ดู [docs/CLOUD_SAVE.md](docs/CLOUD_SAVE.md)
 
 ## เครดิตโมเดล 3 มิติ
 

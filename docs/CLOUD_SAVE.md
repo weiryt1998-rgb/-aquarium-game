@@ -74,7 +74,7 @@
    (apiKey, authDomain, projectId, appId) ไว้ใช้ใน[ขั้นตอนตั้งค่าหน้าเว็บ](#ตั้งค่าหน้าเว็บ-และ-deploy-security-rules) — ไม่ต้องเปิด Firebase Hosting
 3. **เปิด Authentication แบบ Email/Password**
    - Build → Authentication → Get started → Sign-in method → **Email/Password** → Enable (ไม่ต้องเปิด Email link และ**ไม่ต้องเปิด Anonymous**)
-   - Settings → **Authorized domains** → เพิ่มโดเมนที่ใช้เล่นเกม เช่น `xxx.netlify.app`, `weiryt1998-rgb.github.io`
+   - Settings → **Authorized domains** → เพิ่มโดเมนที่ใช้เล่นเกม เช่น `fish-gmae.netlify.app`
    - (แนะนำ) Settings → User actions → ปิด **Enable create (sign-up)** — กันคนสมัครบัญชีเองด้วย API key
      (ถึงไม่ปิด บัญชีที่สมัครเองก็เข้าเซฟไม่ได้ เพราะ Rules อนุญาตเฉพาะ UID บัญชีหลัก)
 4. **สร้าง Cloud Firestore** — Build → Firestore Database → Create database → **Standard edition** → **Production mode**
@@ -123,7 +123,7 @@ npm run account:update -- --project fish-game-606c9   # ต้องรันใ
 #   → อัปเดตบัญชี, ทดลองล็อกอินด้วยรหัสใหม่, แก้ VITE_GAME_ACCOUNT_EMAIL ใน .env.local ให้ตรง
 ```
 
-ถ้าเว็บจริงอยู่บน Netlify/GitHub Pages ต้องแก้ตัวแปร `VITE_GAME_ACCOUNT_EMAIL` ที่นั่นด้วยแล้ว build ใหม่
+ถ้าเว็บจริงอยู่บน Netlify ต้องแก้ตัวแปร `VITE_GAME_ACCOUNT_EMAIL` ที่นั่นด้วยแล้ว build ใหม่
 
 ### วิธี B — สคริปต์ตั้งรหัส (เปลี่ยนรหัสโดย UID เดิม + ใส่ UID ลง Rules ให้)
 
@@ -163,8 +163,6 @@ VITE_GAME_ACCOUNT_EMAIL=player@your-domain.example
 `VITE_CLOUD_SAVE_MODE` ไม่ต้องตั้ง (ค่าเริ่มต้นคือแผน Spark)
 
 - **Netlify**: Site configuration → Environment variables → เพิ่มตัวแปร `VITE_*` ข้างบน → Deploys → Trigger deploy
-- **GitHub Pages**: repo → Settings → Secrets and variables → Actions → แท็บ **Variables** → เพิ่มตัวแปร `VITE_*` ข้างบน
-  (workflow `.github/workflows/deploy.yml` ส่งค่าให้ตอน build แล้ว) → push ขึ้น `main`
 
 ถ้ายังไม่ได้ตั้งค่า เกมจะแสดงหน้า "ยังไม่ได้ตั้งค่า Firebase" พร้อมรายชื่อตัวแปรที่ขาด
 
