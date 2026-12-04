@@ -24,6 +24,7 @@ import { DecorManager } from '../systems/DecorManager.js';
 import { MissionSystem } from '../systems/MissionSystem.js';
 import { PlacementController } from '../systems/PlacementController.js';
 import { InputController } from '../systems/InputController.js';
+import { IdleWatch } from '../systems/IdleWatch.js';
 import { UI } from '../ui/UI.js';
 import { sharedUniforms } from '../render/shaderMods.js';
 import { getSpecies } from '../data/fish.js';
@@ -105,6 +106,10 @@ export class Game {
     const saveNow = () => !this.resetting && this.state.save({ urgent: true });
     window.addEventListener('beforeunload', saveNow);
     document.addEventListener('visibilitychange', () => document.hidden && saveNow());
+
+    // เปิดเกมค้างไว้โดยไม่มีใครแตะ → หยุดเวลาตู้ (ไม่ให้ปลาอดตายตอนลืมปิดเกม) แล้วคิดแบบออฟไลน์ตอนกลับมา
+    this.idle = new IdleWatch({ pauseAfter: CONFIG.offline.idlePauseAfter });
+    this.idle.listen(window, () => this.#resumeFromIdle());
   }
 
   async init() {
@@ -432,7 +437,9 @@ export class Game {
   update(dt) {
     this.time += dt;
     sharedUniforms.uTime.value = this.time;
-    this.#simulate(dt);
+    if (this.idle.check()) this.#pauseForIdle();
+    const away = this.idle.idle;
+    if (!away) this.#simulate(dt);
 
     this.sceneMgr.update(dt);
     this.fish.update(dt, this.time);
@@ -449,7 +456,8 @@ export class Game {
     this.sound.update(dt);
     this.ui.update(dt);
 
-    this.saveTimer -= dt;
+    // ระหว่างหยุดเวลาไม่บันทึก: ค่าตู้ไม่เปลี่ยน และ lastUpdate ต้องค้างไว้ที่จุดเริ่มหยุด เพื่อคิดช่วงที่หายไปตอนกลับมา
+    if (!away) this.saveTimer -= dt;
     if (this.saveTimer <= 0) {
       this.saveTimer = CONFIG.autoSaveInterval;
       this.state.save();
@@ -468,6 +476,23 @@ export class Game {
     }
     this.fish.syncFromSim();
     this.care.syncVisuals();
+  }
+
+  /** ไม่มีใครแตะเกมนานเกินไป: บันทึกค่าล่าสุด (tank.lastUpdate = ตอนนี้) แล้วหยุดเดินเวลาตู้ */
+  #pauseForIdle() {
+    this.idleSince = Date.now();
+    this.state.save({ urgent: true });
+  }
+
+  /** ผู้เล่นกลับมา: คิดช่วงที่หยุดไว้แบบออฟไลน์ (หิว/น้ำสกปรกลงถึงค่าขั้นต่ำ แต่ไม่ตาย) แล้วเดินเวลาต่อ */
+  #resumeFromIdle() {
+    const minutes = Math.round((Date.now() - (this.idleSince ?? Date.now())) / 60000);
+    this.state.catchUpTank(this.state.activeTank);
+    this.sim.tank = this.state.activeTank;
+    this.fish.syncFromSim();
+    this.care.syncVisuals();
+    this.state.save();
+    if (minutes >= 1) this.ui.toast(`⏸️ พักเวลาตู้ไว้ ${minutes} นาทีระหว่างที่ไม่ได้แตะเกม — ปลาหิวลงบ้าง ให้อาหารและดูแลตู้ด้วยนะ`);
   }
 
   /** สภาพแวดล้อมของตู้จากฝั่งเกม (ของตกแต่ง ขนาดตู้) ให้ engine ใช้คำนวณ */
